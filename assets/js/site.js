@@ -38,6 +38,10 @@
   // when a start time is checked against hours that are already booked.
   const LENGTHS = { 'Not sure yet': 180, 'About 2 hours': 120, 'About 3 hours': 180, 'About 4 hours': 240, '5 hours or more': 300 };
 
+  // The mark on a form field that must be filled in. Screen readers are told
+  // through the field's own "required", so the asterisk itself is hidden from them.
+  const REQ = '<span class="req" aria-hidden="true">*</span>';
+
   // Country codes offered beside the WhatsApp number: home first, then the
   // places family and guests most often write from. Anyone else picks "Other
   // country" and types the number in full, starting with +.
@@ -557,22 +561,23 @@
       <div class="panel" id="enquiry">
         <div class="panel-title"><span class="n">2</span><h2>Tell me about your event</h2></div>
         <form class="form" id="enquiry-form" novalidate>
+          <p class="form-key">${REQ} Needed to send your request</p>
           <div class="form-row">
-            <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" required><span class="err">Please tell me your name.</span></div>
-            <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err">Please enter a valid email address.</span></div>
+            <div class="field"><label for="f-name">Your name${REQ}</label><input id="f-name" name="name" type="text" autocomplete="name" required><span class="err">Please tell me your name.</span></div>
+            <div class="field"><label for="f-email">Email${REQ}</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err">Please enter a valid email address.</span></div>
           </div>
-          <div class="field"><label for="f-phone">WhatsApp number</label>
+          <div class="field"><label for="f-phone">WhatsApp number${REQ}</label>
             <div class="tel">
               <select id="f-code" name="code" aria-label="Country code" autocomplete="tel-country-code">${DIAL.map(([code, place]) => `<option value="${code}"${code === '61' ? ' selected' : ''}>+${code} ${esc(place)}</option>`).join('')}<option value="other">Other country</option></select>
               <input id="f-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="412 345 678" required>
             </div>
             <span class="err">Please enter the number I can WhatsApp you on.</span></div>
           <div class="form-row">
-            <div class="field"><label for="f-type">Type of event</label><select id="f-type" name="type" required><option value="">Choose one</option>${opt(c.eventTypes || [])}</select><span class="err">Please choose the type of event.</span></div>
-            <div class="field"><label for="f-date">Event date</label><input id="f-date" name="date" type="date" required><span class="err">Please pick your date.</span></div>
+            <div class="field"><label for="f-type">Type of event${REQ}</label><select id="f-type" name="type" required><option value="">Choose one</option>${opt(c.eventTypes || [])}</select><span class="err">Please choose the type of event.</span></div>
+            <div class="field"><label for="f-date">Event date${REQ}</label><input id="f-date" name="date" type="date" required><span class="err">Please pick your date.</span></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="f-time">Start time <span class="opt">(optional)</span></label><input id="f-time" name="time" type="time"><span class="err"></span></div>
+            <div class="field"><label for="f-time">Start time <span class="opt" id="time-mark">(optional)</span></label><input id="f-time" name="time" type="time"><span class="err"></span></div>
             <div class="field"><label for="f-hours">How long do you need me?</label><select id="f-hours" name="hours">${opt(Object.keys(LENGTHS))}</select></div>
           </div>
           <div class="form-row">
@@ -813,6 +818,12 @@
       if (!fromInput) dateInput.value = sel;
       clearError('date');
       clearError('time');
+      // On a partly booked day the start time is needed too, and its label says so.
+      const need = !!taken[sel];
+      const mark = $('#time-mark', form);
+      form.elements.time.required = need;
+      mark.className = need ? 'req' : 'opt';
+      mark.textContent = need ? '*' : '(optional)';
       draw();
     };
 
@@ -871,7 +882,7 @@
       let wrong = '';
       if (!d.phone) wrong = 'Please type your full number, starting with + and your country code.';
       else if (phone.length < 8 || phone.length > 15) wrong = 'Please enter the number I can WhatsApp you on.';
-      else if (phone.startsWith('61') && phone.length !== 11) wrong = 'Australian numbers have 9 digits after +61 (10 with the 0 in front). Please check yours.';
+      else if (phone.startsWith('61') && phone.length !== 11) wrong = 'Australian numbers have 9 digits after +61 (10 with the 0 in front). If your number is from another country, choose that country in the list beside it.';
       else if (phone.startsWith('91') && phone.length !== 12) wrong = 'Indian numbers have 10 digits after +91. Please check yours.';
       mark('name', d.name.length > 1);
       mark('phone', !wrong, wrong);
