@@ -1,0 +1,3 @@
+# Keep text files with Unix line endings on every computer, so a save from
+# the update page and a save from a Windows checkout never fight over them.
+* text=auto eol=lf
