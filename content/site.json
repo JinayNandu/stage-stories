@@ -48,13 +48,28 @@
     "introText": "The best emcees aren't the loudest people in the room. They're the ones who notice everything: the shy cousin, the proud grandparents, the moment a room is ready to laugh.\n\nThat's the job I love. I learn your people and your plans, write a script that sounds like you, and then hold the evening together so you can simply enjoy it.",
     "introImage": null,
     "stats": [
-      { "value": "3", "label": "languages on one stage: English, Hindi and Gujarati" },
-      { "value": "20+", "label": "countries travelled, and stories collected in each" },
-      { "value": "All ages", "label": "from toddlers to grandparents, everyone is in on it" }
+      {
+        "value": "3",
+        "label": "languages on one stage: English, Hindi and Gujarati"
+      },
+      {
+        "value": "20+",
+        "label": "countries travelled, and stories collected in each"
+      },
+      {
+        "value": "All ages",
+        "label": "from toddlers to grandparents, everyone is in on it"
+      }
     ],
     "ctaTitle": "Got a date in mind? Let's *check it.*",
     "ctaText": "Tell me a little about your event and I'll come back to you within 24 hours.",
-    "ctaImage": { "src": "media/samples/crowd-lights.jpg", "thumb": "media/samples/crowd-lights-sm.jpg", "w": 960, "h": 640, "alt": "" }
+    "ctaImage": {
+      "src": "media/samples/crowd-lights.jpg",
+      "thumb": "media/samples/crowd-lights-sm.jpg",
+      "w": 960,
+      "h": 640,
+      "alt": ""
+    }
   },
   "about": {
     "title": "The voice behind *Stage Stories*",
@@ -62,26 +77,74 @@
     "image": null,
     "body": "I'm Juhi, the voice behind Stage Stories. I host events across Australia, the big, loud, joyful kind and the small, meaningful kind, and I've learned that hosting is mostly about paying attention.\n\nI grew up between languages, so moving from English to Hindi to Gujarati in a single sentence feels like home. On stage it means nani gets the joke, the kids get the game, and the colleague who flew in for the weekend never feels left out.\n\nOff stage I'm a storyteller too. I share travel, food and honest opinions with a community of fellow travellers at @culture.and.cuisine, and I've explored more than twenty countries doing it. All of that curiosity comes with me to your event: I ask questions, I learn names, I find the stories worth telling.\n\nStage Stories is built on one simple idea. Every event already has a story. My job is to tell it well, keep it moving, and make sure the people in it feel like the main characters.",
     "facts": [
-      { "label": "Based in", "value": "Australia" },
-      { "label": "Languages", "value": "English, Hindi, Gujarati" },
-      { "label": "Travelled", "value": "20+ countries" },
-      { "label": "Happiest when", "value": "There's a mic in one hand and chai in the other" }
+      {
+        "label": "Based in",
+        "value": "Australia"
+      },
+      {
+        "label": "Languages",
+        "value": "English, Hindi, Gujarati"
+      },
+      {
+        "label": "Travelled",
+        "value": "20+ countries"
+      },
+      {
+        "label": "Happiest when",
+        "value": "There's a mic in one hand and chai in the other"
+      }
     ],
     "offTitle": "Off stage, still *telling stories*",
     "offText": "When I'm not hosting, I'm usually planning a trip or eating my way through one. I run @culture.and.cuisine on Instagram: travel guides, food finds and real talk. It keeps me curious, and curious people make better hosts.",
     "offImages": [
-      { "src": "media/samples/diya-night.jpg", "thumb": "media/samples/diya-night-sm.jpg", "w": 1400, "h": 933, "alt": "Clay lamps glowing at night", "sample": true },
-      { "src": "media/samples/marigolds.jpg", "thumb": "media/samples/marigolds-sm.jpg", "w": 1024, "h": 683, "alt": "Heaps of orange marigold flowers", "sample": true },
-      { "src": "media/samples/mic-violet.jpg", "thumb": "media/samples/mic-violet-sm.jpg", "w": 960, "h": 640, "alt": "A microphone under violet stage lights", "sample": true }
+      {
+        "src": "media/samples/diya-night.jpg",
+        "thumb": "media/samples/diya-night-sm.jpg",
+        "w": 1400,
+        "h": 933,
+        "alt": "Clay lamps glowing at night",
+        "sample": true
+      },
+      {
+        "src": "media/samples/marigolds.jpg",
+        "thumb": "media/samples/marigolds-sm.jpg",
+        "w": 1024,
+        "h": 683,
+        "alt": "Heaps of orange marigold flowers",
+        "sample": true
+      },
+      {
+        "src": "media/samples/mic-violet.jpg",
+        "thumb": "media/samples/mic-violet-sm.jpg",
+        "w": 960,
+        "h": 640,
+        "alt": "A microphone under violet stage lights",
+        "sample": true
+      }
     ]
   },
   "langs": {
     "title": "Three languages. *One* room.",
     "text": "Most of my events have at least three generations in them, and at least three ways of saying hello.",
     "items": [
-      { "hello": "Hello", "lang": "en", "name": "English", "text": "Clear, warm and quick-witted. For mixed crowds, corporate rooms and friends who flew in for the weekend." },
-      { "hello": "नमस्ते", "lang": "hi", "name": "Hindi", "text": "For the filmy one-liners, the shayari and the moments that need a little extra heart." },
-      { "hello": "કેમ છો", "lang": "gu", "name": "Gujarati", "text": "For garba call-outs, family banter and making ba and dada feel right at home." }
+      {
+        "hello": "Hello",
+        "lang": "en",
+        "name": "English",
+        "text": "Clear, warm and quick-witted. For mixed crowds, corporate rooms and friends who flew in for the weekend."
+      },
+      {
+        "hello": "नमस्ते",
+        "lang": "hi",
+        "name": "Hindi",
+        "text": "For the filmy one-liners, the shayari and the moments that need a little extra heart."
+      },
+      {
+        "hello": "કેમ છો",
+        "lang": "gu",
+        "name": "Gujarati",
+        "text": "For garba call-outs, family banter and making ba and dada feel right at home."
+      }
     ],
     "foot": "I move between all three as the room needs. No translator, no awkward pauses."
   },
@@ -94,55 +157,142 @@
       "Quiet-time tricks for speeches and rituals",
       "Parents get to enjoy the party too"
     ],
-    "image": { "src": "media/samples/ballpit.jpg", "thumb": "media/samples/ballpit-sm.jpg", "w": 1024, "h": 679, "alt": "A ball pit full of colourful balls", "sample": true }
+    "image": {
+      "src": "media/samples/ballpit.jpg",
+      "thumb": "media/samples/ballpit-sm.jpg",
+      "w": 1024,
+      "h": 679,
+      "alt": "A ball pit full of colourful balls",
+      "sample": true
+    }
   },
   "bring": {
     "title": "What I bring to *your* event",
     "lead": "A microphone is the easy part. Here's what actually makes an evening work.",
     "items": [
-      { "icon": "mic", "title": "Energy that reads the room", "text": "Big and playful when the dance floor needs a push, soft and steady when a moment needs to breathe. I match the mood instead of fighting it." },
-      { "icon": "chat", "title": "Three languages, one flow", "text": "English, Hindi and Gujarati, often in the same sentence, so every generation and every guest stays in on the joke." },
-      { "icon": "balloon", "title": "A way with little guests", "text": "Kids aren't an interruption to the programme, they're part of it. Games, call-outs and jobs for small hands keep them happy and involved." },
-      { "icon": "pen", "title": "Scripts written for you", "text": "No copy-paste lines. I learn your names, your story and your people, then write a script that sounds like you on your best day." },
-      { "icon": "clock", "title": "A calm hand on the run sheet", "text": "I work with your planner, DJ, caterer and photographer so entrances, speeches and dinner land on time and nobody feels rushed." },
-      { "icon": "heart", "title": "Cultural fluency", "text": "From a varmala to a cake cutting, garba to a corporate toast. I know the traditions and how to welcome guests who are new to them." }
+      {
+        "icon": "mic",
+        "title": "Energy that reads the room",
+        "text": "Big and playful when the dance floor needs a push, soft and steady when a moment needs to breathe. I match the mood instead of fighting it."
+      },
+      {
+        "icon": "chat",
+        "title": "Three languages, one flow",
+        "text": "English, Hindi and Gujarati, often in the same sentence, so every generation and every guest stays in on the joke."
+      },
+      {
+        "icon": "balloon",
+        "title": "A way with little guests",
+        "text": "Kids aren't an interruption to the programme, they're part of it. Games, call-outs and jobs for small hands keep them happy and involved."
+      },
+      {
+        "icon": "pen",
+        "title": "Scripts written for you",
+        "text": "No copy-paste lines. I learn your names, your story and your people, then write a script that sounds like you on your best day."
+      },
+      {
+        "icon": "clock",
+        "title": "A calm hand on the run sheet",
+        "text": "I work with your planner, DJ, caterer and photographer so entrances, speeches and dinner land on time and nobody feels rushed."
+      },
+      {
+        "icon": "heart",
+        "title": "Cultural fluency",
+        "text": "From a varmala to a cake cutting, garba to a corporate toast. I know the traditions and how to welcome guests who are new to them."
+      }
     ],
     "features": [
       {
         "chip": "Languages",
         "title": "Nobody left out of the *joke*",
         "text": "At most of my events the guests grew up in different decades and different countries. I host in English, Hindi and Gujarati and move between them as the moment needs, so the punchline lands for everyone at once.",
-        "points": ["A script in your family's own mix of languages", "Traditions explained for guests who are new to them", "Names and titles pronounced properly. I check."],
-        "image": { "src": "media/samples/rangoli.jpg", "thumb": "media/samples/rangoli-sm.jpg", "w": 1280, "h": 960, "alt": "A colourful rangoli pattern on the ground", "sample": true }
+        "points": [
+          "A script in your family's own mix of languages",
+          "Traditions explained for guests who are new to them",
+          "Names and titles pronounced properly. I check."
+        ],
+        "image": {
+          "src": "media/samples/rangoli.jpg",
+          "thumb": "media/samples/rangoli-sm.jpg",
+          "w": 1280,
+          "h": 960,
+          "alt": "A colourful rangoli pattern on the ground",
+          "sample": true
+        }
       },
       {
         "chip": "Kids",
         "title": "A host the *kids* will follow",
         "text": "I genuinely like children, and they can tell. I plan their moments into the programme: games that burn off energy before the speeches, small jobs that make them feel important, and a calm voice when things get wobbly.",
-        "points": ["Games and activities matched to their ages", "Every child's name, learned and used", "Parents get to sit down and enjoy the party"],
-        "image": { "src": "media/samples/cake-candles.jpg", "thumb": "media/samples/cake-candles-sm.jpg", "w": 960, "h": 640, "alt": "A birthday cake with lit candles", "sample": true }
+        "points": [
+          "Games and activities matched to their ages",
+          "Every child's name, learned and used",
+          "Parents get to sit down and enjoy the party"
+        ],
+        "image": {
+          "src": "media/samples/cake-candles.jpg",
+          "thumb": "media/samples/cake-candles-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A birthday cake with lit candles",
+          "sample": true
+        }
       },
       {
         "chip": "Storytelling",
         "title": "Your story, told *properly*",
         "text": "Before I write a word I ask a lot of questions. How you met, who travelled furthest, which uncle will definitely ask for the mic. Then I build the script around the answers, so your guests hear a story only you could tell.",
-        "points": ["A planning call to hear your story", "A personalised script you can review", "Introductions that make people feel seen"],
-        "image": { "src": "media/samples/mic-gold.jpg", "thumb": "media/samples/mic-gold-sm.jpg", "w": 960, "h": 638, "alt": "A gold microphone lying on a warm surface", "sample": true }
+        "points": [
+          "A planning call to hear your story",
+          "A personalised script you can review",
+          "Introductions that make people feel seen"
+        ],
+        "image": {
+          "src": "media/samples/mic-gold.jpg",
+          "thumb": "media/samples/mic-gold-sm.jpg",
+          "w": 960,
+          "h": 638,
+          "alt": "A gold microphone lying on a warm surface",
+          "sample": true
+        }
       },
       {
         "chip": "Calm",
         "title": "A steady hand when plans *change*",
         "text": "The caterer is running late. The entry track won't play. The keynote is stuck in traffic. It happens at every event, and it's fine. I fill, stretch, reshuffle and keep smiling so your guests never notice.",
-        "points": ["One run sheet shared with every vendor", "Time-keeping on the night", "Games and stories ready to fill any gap"],
-        "image": { "src": "media/samples/mic-stage.jpg", "thumb": "media/samples/mic-stage-sm.jpg", "w": 960, "h": 640, "alt": "A microphone on a stand in front of warm stage lights", "sample": true }
+        "points": [
+          "One run sheet shared with every vendor",
+          "Time-keeping on the night",
+          "Games and stories ready to fill any gap"
+        ],
+        "image": {
+          "src": "media/samples/mic-stage.jpg",
+          "thumb": "media/samples/mic-stage-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A microphone on a stand in front of warm stage lights",
+          "sample": true
+        }
       }
     ]
   },
   "process": [
-    { "title": "Say hello", "text": "Send me your date and a few details. I'll reply within 24 hours to confirm I'm free." },
-    { "title": "We chat", "text": "A relaxed call to hear your plans, your people and the feel you want on the day." },
-    { "title": "I write and plan", "text": "You get a personalised script and run sheet, and I line things up with your vendors." },
-    { "title": "Show time", "text": "I arrive early, check the mics, brief the team and host your event start to finish." }
+    {
+      "title": "Say hello",
+      "text": "Send me your date and a few details. I'll reply within 24 hours to confirm I'm free."
+    },
+    {
+      "title": "We chat",
+      "text": "A relaxed call to hear your plans, your people and the feel you want on the day."
+    },
+    {
+      "title": "I write and plan",
+      "text": "You get a personalised script and run sheet, and I line things up with your vendors."
+    },
+    {
+      "title": "Show time",
+      "text": "I arrive early, check the mics, brief the team and host your event start to finish."
+    }
   ],
   "services": {
     "title": "Services & *prices*",
@@ -157,7 +307,14 @@
         "text": "The big ones. I carry the evening from the first entrance to the last dance: introductions, games, performances, speeches and all the little moments in between.",
         "price": "$950",
         "unit": "up to 5 hours",
-        "includes": ["Planning call with the couple and families", "Personalised script in your mix of languages", "Run sheet built with your planner and DJ", "Couple games and crowd moments", "Performance and speech introductions", "Vendor coordination on the night"],
+        "includes": [
+          "Planning call with the couple and families",
+          "Personalised script in your mix of languages",
+          "Run sheet built with your planner and DJ",
+          "Couple games and crowd moments",
+          "Performance and speech introductions",
+          "Vendor coordination on the night"
+        ],
         "popular": true
       },
       {
@@ -168,7 +325,13 @@
         "text": "High energy, lots of moving parts and a crowd of every age. I keep the programme tight and the floor full.",
         "price": "$650",
         "unit": "up to 4 hours",
-        "includes": ["Programme and stage-flow planning", "Announcements in English, Hindi and Gujarati", "Sponsor mentions and prize draws", "Crowd games and garba call-outs", "Coordination with performers and AV"],
+        "includes": [
+          "Programme and stage-flow planning",
+          "Announcements in English, Hindi and Gujarati",
+          "Sponsor mentions and prize draws",
+          "Crowd games and garba call-outs",
+          "Coordination with performers and AV"
+        ],
         "popular": false
       },
       {
@@ -179,7 +342,12 @@
         "text": "Games, giggles and a host who learns every child's name. Parents get to actually sit down.",
         "price": "$350",
         "unit": "2 hours",
-        "includes": ["Age-appropriate games and activities", "Music and movement games", "Cake-time and gift-time hosting", "Props and prizes planned with you"],
+        "includes": [
+          "Age-appropriate games and activities",
+          "Music and movement games",
+          "Cake-time and gift-time hosting",
+          "Props and prizes planned with you"
+        ],
         "popular": false
       },
       {
@@ -190,7 +358,12 @@
         "text": "Warm, personal and just the right amount of fun. I help you honour the guest of honour without anyone having to shout over the room.",
         "price": "$450",
         "unit": "up to 3 hours",
-        "includes": ["Planning call and personalised script", "Games and activities to suit your crowd", "Ritual and ceremony announcements", "Speech and toast introductions"],
+        "includes": [
+          "Planning call and personalised script",
+          "Games and activities to suit your crowd",
+          "Ritual and ceremony announcements",
+          "Speech and toast introductions"
+        ],
         "popular": false
       },
       {
@@ -201,7 +374,13 @@
         "text": "Polished, punctual and on-message, with enough warmth that the room actually listens.",
         "price": "$1,200",
         "unit": "up to 4 hours",
-        "includes": ["Briefing with your events or comms team", "Script aligned to your run of show", "Speaker and award introductions", "Audience engagement and Q&A", "Rehearsal or tech-check attendance"],
+        "includes": [
+          "Briefing with your events or comms team",
+          "Script aligned to your run of show",
+          "Speaker and award introductions",
+          "Audience engagement and Q&A",
+          "Rehearsal or tech-check attendance"
+        ],
         "popular": false
       }
     ],
@@ -214,23 +393,67 @@
       "A reply within 24 hours"
     ],
     "addons": [
-      { "name": "Extra hour", "price": "$120", "text": "Keep the party going past your package." },
-      { "name": "Rehearsal attendance", "price": "$150", "text": "I join your run-through or sangeet practice." },
-      { "name": "Custom games pack", "price": "$90", "text": "Games, a props list and a prizes plan built around your guests." },
-      { "name": "Travel outside my home city", "price": "Quoted", "text": "Regional and interstate events are welcome." }
+      {
+        "name": "Extra hour",
+        "price": "$120",
+        "text": "Keep the party going past your package."
+      },
+      {
+        "name": "Rehearsal attendance",
+        "price": "$150",
+        "text": "I join your run-through or sangeet practice."
+      },
+      {
+        "name": "Custom games pack",
+        "price": "$90",
+        "text": "Games, a props list and a prizes plan built around your guests."
+      },
+      {
+        "name": "Travel outside my home city",
+        "price": "Quoted",
+        "text": "Regional and interstate events are welcome."
+      }
     ]
   },
   "faq": [
-    { "q": "How do I book you?", "a": "Pick your date on the Book me page and send me your details. I'll confirm I'm free, we'll have a quick chat, and once you're happy with the quote your date is locked in." },
-    { "q": "Which languages do you host in?", "a": "English, Hindi and Gujarati, in any mix. Many of my events move between all three so every guest feels included." },
-    { "q": "Do you travel?", "a": "Yes. I'm based in Australia and happy to travel for events. Travel outside my home city is quoted separately." },
-    { "q": "How far ahead should I book?", "a": "For weddings and festive dates like Navratri, Diwali and December, as early as you can, because popular dates go first. For smaller events a few weeks is usually fine." },
-    { "q": "Do you write the script yourself?", "a": "Always. After our planning call I write a script and run sheet for your event and share them with you before the day." },
-    { "q": "Can you host kids and adults at the same event?", "a": "That's my favourite kind. I plan separate moments for little guests so they stay involved and the grown-ups can enjoy the evening." },
-    { "q": "What do you need from the venue?", "a": "A working microphone and a quick word with whoever is running sound. I arrive early to check everything with your DJ or AV team." }
+    {
+      "q": "How do I book you?",
+      "a": "Pick your date on the Book me page and send me your details. I'll confirm I'm free, we'll have a quick chat, and once you're happy with the quote your date is locked in."
+    },
+    {
+      "q": "Which languages do you host in?",
+      "a": "English, Hindi and Gujarati, in any mix. Many of my events move between all three so every guest feels included."
+    },
+    {
+      "q": "Do you travel?",
+      "a": "Yes. I'm based in Australia and happy to travel for events. Travel outside my home city is quoted separately."
+    },
+    {
+      "q": "How far ahead should I book?",
+      "a": "For weddings and festive dates like Navratri, Diwali and December, as early as you can, because popular dates go first. For smaller events a few weeks is usually fine."
+    },
+    {
+      "q": "Do you write the script yourself?",
+      "a": "Always. After our planning call I write a script and run sheet for your event and share them with you before the day."
+    },
+    {
+      "q": "Can you host kids and adults at the same event?",
+      "a": "That's my favourite kind. I plan separate moments for little guests so they stay involved and the grown-ups can enjoy the evening."
+    },
+    {
+      "q": "What do you need from the venue?",
+      "a": "A working microphone and a quick word with whoever is running sound. I arrive early to check everything with your DJ or AV team."
+    }
   ],
   "availability": {
-    "booked": ["2026-12-19", "2026-12-31", "2027-01-16", "2027-01-23", "2027-02-13", "2027-02-14"],
+    "booked": [
+      "2026-12-19",
+      "2026-12-31",
+      "2027-01-16",
+      "2027-01-23",
+      "2027-02-13",
+      "2027-02-14"
+    ],
     "minNoticeDays": 3,
     "monthsAhead": 18,
     "sample": true
@@ -243,12 +466,38 @@
       "type": "Corporate",
       "location": "City function centre",
       "summary": "Fourteen awards, three speeches and a dinner service that could not run late. We kept every introduction under thirty seconds, built in a quick table game between courses, and handed the room to the dance floor right on time.",
-      "languages": ["English"],
+      "languages": [
+        "English"
+      ],
       "photos": [
-        { "src": "media/samples/gala-hall.jpg", "thumb": "media/samples/gala-hall-sm.jpg", "w": 1024, "h": 683, "alt": "A function room set with round dinner tables" },
-        { "src": "media/samples/mic-stage.jpg", "thumb": "media/samples/mic-stage-sm.jpg", "w": 960, "h": 640, "alt": "A microphone on a stand under warm lights" },
-        { "src": "media/samples/crowd-lights.jpg", "thumb": "media/samples/crowd-lights-sm.jpg", "w": 960, "h": 640, "alt": "An audience in front of bright stage lights" },
-        { "src": "media/samples/bokeh-gold.jpg", "thumb": "media/samples/bokeh-gold-sm.jpg", "w": 960, "h": 640, "alt": "Golden lights out of focus" }
+        {
+          "src": "media/samples/gala-hall.jpg",
+          "thumb": "media/samples/gala-hall-sm.jpg",
+          "w": 1024,
+          "h": 683,
+          "alt": "A function room set with round dinner tables"
+        },
+        {
+          "src": "media/samples/mic-stage.jpg",
+          "thumb": "media/samples/mic-stage-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A microphone on a stand under warm lights"
+        },
+        {
+          "src": "media/samples/crowd-lights.jpg",
+          "thumb": "media/samples/crowd-lights-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "An audience in front of bright stage lights"
+        },
+        {
+          "src": "media/samples/bokeh-gold.jpg",
+          "thumb": "media/samples/bokeh-gold-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "Golden lights out of focus"
+        }
       ],
       "video": "",
       "featured": false,
@@ -261,12 +510,39 @@
       "type": "Kids' party",
       "location": "Family home",
       "summary": "Thirty small guests, one superhero theme and a backyard. We ran musical statues, a treasure hunt in teams and a very serious cake ceremony. Every child went home with a job well done and a sticker to prove it.",
-      "languages": ["English", "Hindi"],
+      "languages": [
+        "English",
+        "Hindi"
+      ],
       "photos": [
-        { "src": "media/samples/balloons-bright.jpg", "thumb": "media/samples/balloons-bright-sm.jpg", "w": 960, "h": 638, "alt": "Brightly coloured balloons" },
-        { "src": "media/samples/cake-candles.jpg", "thumb": "media/samples/cake-candles-sm.jpg", "w": 960, "h": 640, "alt": "A birthday cake with lit candles" },
-        { "src": "media/samples/confetti-sky.jpg", "thumb": "media/samples/confetti-sky-sm.jpg", "w": 960, "h": 640, "alt": "Confetti falling against a blue sky" },
-        { "src": "media/samples/ballpit.jpg", "thumb": "media/samples/ballpit-sm.jpg", "w": 1024, "h": 679, "alt": "A ball pit full of colourful balls" }
+        {
+          "src": "media/samples/balloons-bright.jpg",
+          "thumb": "media/samples/balloons-bright-sm.jpg",
+          "w": 960,
+          "h": 638,
+          "alt": "Brightly coloured balloons"
+        },
+        {
+          "src": "media/samples/cake-candles.jpg",
+          "thumb": "media/samples/cake-candles-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A birthday cake with lit candles"
+        },
+        {
+          "src": "media/samples/confetti-sky.jpg",
+          "thumb": "media/samples/confetti-sky-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "Confetti falling against a blue sky"
+        },
+        {
+          "src": "media/samples/ballpit.jpg",
+          "thumb": "media/samples/ballpit-sm.jpg",
+          "w": 1024,
+          "h": 679,
+          "alt": "A ball pit full of colourful balls"
+        }
       ],
       "video": "",
       "featured": true,
@@ -279,11 +555,32 @@
       "type": "Cultural & community",
       "location": "Community association hall",
       "summary": "A sold-out Diwali night with performances from four dance schools, a raffle and a lot of very proud parents. I hosted in English and Hindi, kept the changeovers quick and finished with the whole hall lighting diyas together.",
-      "languages": ["English", "Hindi"],
+      "languages": [
+        "English",
+        "Hindi"
+      ],
       "photos": [
-        { "src": "media/samples/diya-row.jpg", "thumb": "media/samples/diya-row-sm.jpg", "w": 1400, "h": 1054, "alt": "A row of clay lamps" },
-        { "src": "media/samples/diya-a.jpg", "thumb": "media/samples/diya-a-sm.jpg", "w": 1023, "h": 728, "alt": "A lit clay lamp close up" },
-        { "src": "media/samples/sparkler-b.jpg", "thumb": "media/samples/sparkler-b-sm.jpg", "w": 960, "h": 640, "alt": "A sparkler in the dark" }
+        {
+          "src": "media/samples/diya-row.jpg",
+          "thumb": "media/samples/diya-row-sm.jpg",
+          "w": 1400,
+          "h": 1054,
+          "alt": "A row of clay lamps"
+        },
+        {
+          "src": "media/samples/diya-a.jpg",
+          "thumb": "media/samples/diya-a-sm.jpg",
+          "w": 1023,
+          "h": 728,
+          "alt": "A lit clay lamp close up"
+        },
+        {
+          "src": "media/samples/sparkler-b.jpg",
+          "thumb": "media/samples/sparkler-b-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A sparkler in the dark"
+        }
       ],
       "video": "",
       "featured": false,
@@ -296,12 +593,40 @@
       "type": "Wedding & sangeet",
       "location": "Reception centre",
       "summary": "Two families, three languages and one very competitive couple quiz. We opened with a surprise entrance, ran six performances back to back and still had the dance floor open by half past nine.\n\nThe couple's brief was simple: make our grandparents laugh. They did.",
-      "languages": ["English", "Hindi", "Gujarati"],
+      "languages": [
+        "English",
+        "Hindi",
+        "Gujarati"
+      ],
       "photos": [
-        { "src": "media/samples/bangles.jpg", "thumb": "media/samples/bangles-sm.jpg", "w": 1024, "h": 768, "alt": "Hands with red bangles and mehndi" },
-        { "src": "media/samples/marigolds.jpg", "thumb": "media/samples/marigolds-sm.jpg", "w": 1024, "h": 683, "alt": "Heaps of orange marigold flowers" },
-        { "src": "media/samples/sparkler-a.jpg", "thumb": "media/samples/sparkler-a-sm.jpg", "w": 960, "h": 640, "alt": "A sparkler throwing golden sparks" },
-        { "src": "media/samples/mehndi.jpg", "thumb": "media/samples/mehndi-sm.jpg", "w": 1024, "h": 683, "alt": "Open palms decorated with mehndi" }
+        {
+          "src": "media/samples/bangles.jpg",
+          "thumb": "media/samples/bangles-sm.jpg",
+          "w": 1024,
+          "h": 768,
+          "alt": "Hands with red bangles and mehndi"
+        },
+        {
+          "src": "media/samples/marigolds.jpg",
+          "thumb": "media/samples/marigolds-sm.jpg",
+          "w": 1024,
+          "h": 683,
+          "alt": "Heaps of orange marigold flowers"
+        },
+        {
+          "src": "media/samples/sparkler-a.jpg",
+          "thumb": "media/samples/sparkler-a-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A sparkler throwing golden sparks"
+        },
+        {
+          "src": "media/samples/mehndi.jpg",
+          "thumb": "media/samples/mehndi-sm.jpg",
+          "w": 1024,
+          "h": 683,
+          "alt": "Open palms decorated with mehndi"
+        }
       ],
       "video": "",
       "featured": true,
@@ -314,11 +639,33 @@
       "type": "Cultural & community",
       "location": "Community centre",
       "summary": "Four hundred people, a live band and nine nights' worth of energy packed into one. I called the rounds in Gujarati, ran the best-dressed prizes and kept the aarti on schedule.",
-      "languages": ["Gujarati", "Hindi", "English"],
+      "languages": [
+        "Gujarati",
+        "Hindi",
+        "English"
+      ],
       "photos": [
-        { "src": "media/samples/garba.jpg", "thumb": "media/samples/garba-sm.jpg", "w": 1280, "h": 989, "alt": "Dancers in colourful traditional dress" },
-        { "src": "media/samples/diya-rangoli.jpg", "thumb": "media/samples/diya-rangoli-sm.jpg", "w": 1400, "h": 1050, "alt": "Clay lamps arranged in a rangoli" },
-        { "src": "media/samples/rangoli.jpg", "thumb": "media/samples/rangoli-sm.jpg", "w": 1280, "h": 960, "alt": "A colourful rangoli pattern" }
+        {
+          "src": "media/samples/garba.jpg",
+          "thumb": "media/samples/garba-sm.jpg",
+          "w": 1280,
+          "h": 989,
+          "alt": "Dancers in colourful traditional dress"
+        },
+        {
+          "src": "media/samples/diya-rangoli.jpg",
+          "thumb": "media/samples/diya-rangoli-sm.jpg",
+          "w": 1400,
+          "h": 1050,
+          "alt": "Clay lamps arranged in a rangoli"
+        },
+        {
+          "src": "media/samples/rangoli.jpg",
+          "thumb": "media/samples/rangoli-sm.jpg",
+          "w": 1280,
+          "h": 960,
+          "alt": "A colourful rangoli pattern"
+        }
       ],
       "video": "",
       "featured": true,
@@ -331,11 +678,32 @@
       "type": "Family celebration",
       "location": "Garden venue",
       "summary": "An afternoon godh bharai for forty guests, with blessings from the elders, a guess-the-baby-photo game and a toast that made the mum-to-be cry in the good way.",
-      "languages": ["Gujarati", "English"],
+      "languages": [
+        "Gujarati",
+        "English"
+      ],
       "photos": [
-        { "src": "media/samples/balloons-pastel.jpg", "thumb": "media/samples/balloons-pastel-sm.jpg", "w": 960, "h": 640, "alt": "Pastel balloons against a pink wall" },
-        { "src": "media/samples/table-gold.jpg", "thumb": "media/samples/table-gold-sm.jpg", "w": 1300, "h": 867, "alt": "A table setting with gold details" },
-        { "src": "media/samples/cake-happy.jpg", "thumb": "media/samples/cake-happy-sm.jpg", "w": 960, "h": 640, "alt": "A cake with candles spelling happy" }
+        {
+          "src": "media/samples/balloons-pastel.jpg",
+          "thumb": "media/samples/balloons-pastel-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "Pastel balloons against a pink wall"
+        },
+        {
+          "src": "media/samples/table-gold.jpg",
+          "thumb": "media/samples/table-gold-sm.jpg",
+          "w": 1300,
+          "h": 867,
+          "alt": "A table setting with gold details"
+        },
+        {
+          "src": "media/samples/cake-happy.jpg",
+          "thumb": "media/samples/cake-happy-sm.jpg",
+          "w": 960,
+          "h": 640,
+          "alt": "A cake with candles spelling happy"
+        }
       ],
       "video": "",
       "featured": false,
@@ -343,22 +711,165 @@
     }
   ],
   "moments": [
-    { "id": "m-1", "kind": "photo", "src": "media/samples/mic-violet.jpg", "thumb": "media/samples/mic-violet-sm.jpg", "w": 960, "h": 640, "caption": "Sound check", "sample": true },
-    { "id": "m-2", "kind": "photo", "src": "media/samples/mic-rose.jpg", "thumb": "media/samples/mic-rose-sm.jpg", "w": 960, "h": 1280, "tw": 480, "caption": "Ready when you are", "sample": true },
-    { "id": "m-3", "kind": "photo", "src": "media/samples/confetti-night.jpg", "thumb": "media/samples/confetti-night-sm.jpg", "w": 960, "h": 641, "caption": "The moment it all goes off", "sample": true },
-    { "id": "m-4", "kind": "photo", "src": "media/samples/diya-night.jpg", "thumb": "media/samples/diya-night-sm.jpg", "w": 1400, "h": 933, "caption": "Diwali glow", "sample": true },
-    { "id": "m-5", "kind": "photo", "src": "media/samples/wedding-hands.jpg", "thumb": "media/samples/wedding-hands-sm.jpg", "w": 680, "h": 1024, "tw": 425, "caption": "Wedding details", "sample": true },
-    { "id": "m-6", "kind": "photo", "src": "media/samples/crowd-violet.jpg", "thumb": "media/samples/crowd-violet-sm.jpg", "w": 960, "h": 640, "caption": "A full house", "sample": true },
-    { "id": "m-7", "kind": "photo", "src": "media/samples/lamp.jpg", "thumb": "media/samples/lamp-sm.jpg", "w": 1024, "h": 575, "caption": "Lighting the lamp", "sample": true },
-    { "id": "m-8", "kind": "photo", "src": "media/samples/banquet.jpg", "thumb": "media/samples/banquet-sm.jpg", "w": 1024, "h": 576, "caption": "Before the guests arrive", "sample": true },
-    { "id": "m-9", "kind": "photo", "src": "media/samples/diya-b.jpg", "thumb": "media/samples/diya-b-sm.jpg", "w": 1024, "h": 683, "caption": "Festival of lights", "sample": true }
+    {
+      "id": "m-1",
+      "kind": "photo",
+      "src": "media/samples/mic-violet.jpg",
+      "thumb": "media/samples/mic-violet-sm.jpg",
+      "w": 960,
+      "h": 640,
+      "caption": "Sound check",
+      "sample": true
+    },
+    {
+      "id": "m-2",
+      "kind": "photo",
+      "src": "media/samples/mic-rose.jpg",
+      "thumb": "media/samples/mic-rose-sm.jpg",
+      "w": 960,
+      "h": 1280,
+      "tw": 480,
+      "caption": "Ready when you are",
+      "sample": true
+    },
+    {
+      "id": "m-3",
+      "kind": "photo",
+      "src": "media/samples/confetti-night.jpg",
+      "thumb": "media/samples/confetti-night-sm.jpg",
+      "w": 960,
+      "h": 641,
+      "caption": "The moment it all goes off",
+      "sample": true
+    },
+    {
+      "id": "m-4",
+      "kind": "photo",
+      "src": "media/samples/diya-night.jpg",
+      "thumb": "media/samples/diya-night-sm.jpg",
+      "w": 1400,
+      "h": 933,
+      "caption": "Diwali glow",
+      "sample": true
+    },
+    {
+      "id": "m-5",
+      "kind": "photo",
+      "src": "media/samples/wedding-hands.jpg",
+      "thumb": "media/samples/wedding-hands-sm.jpg",
+      "w": 680,
+      "h": 1024,
+      "tw": 425,
+      "caption": "Wedding details",
+      "sample": true
+    },
+    {
+      "id": "m-6",
+      "kind": "photo",
+      "src": "media/samples/crowd-violet.jpg",
+      "thumb": "media/samples/crowd-violet-sm.jpg",
+      "w": 960,
+      "h": 640,
+      "caption": "A full house",
+      "sample": true
+    },
+    {
+      "id": "m-7",
+      "kind": "photo",
+      "src": "media/samples/lamp.jpg",
+      "thumb": "media/samples/lamp-sm.jpg",
+      "w": 1024,
+      "h": 575,
+      "caption": "Lighting the lamp",
+      "sample": true
+    },
+    {
+      "id": "m-8",
+      "kind": "photo",
+      "src": "media/samples/banquet.jpg",
+      "thumb": "media/samples/banquet-sm.jpg",
+      "w": 1024,
+      "h": 576,
+      "caption": "Before the guests arrive",
+      "sample": true
+    },
+    {
+      "id": "m-9",
+      "kind": "photo",
+      "src": "media/samples/diya-b.jpg",
+      "thumb": "media/samples/diya-b-sm.jpg",
+      "w": 1024,
+      "h": 683,
+      "caption": "Festival of lights",
+      "sample": true
+    }
   ],
   "testimonials": [
-    { "id": "t-1", "quote": "Juhi had our nani, our uni friends and forty over-excited kids all cheering at the same time. I still don't know how she did it.", "name": "Priya & Arjun", "role": "Couple", "eventType": "Wedding & sangeet", "date": "2026-10", "photo": null, "featured": true, "sample": true },
-    { "id": "t-2", "quote": "She moved from English to Gujarati without missing a beat. My grandparents felt like the whole evening was made for them.", "name": "Mitesh P.", "role": "Host, 25th anniversary", "eventType": "Family celebration", "date": "2026-08", "photo": null, "featured": true, "sample": true },
-    { "id": "t-3", "quote": "Thirty six-year-olds and zero meltdowns. The parents actually got to sit down and eat. We're booking her again next year.", "name": "Sneha R.", "role": "Mum of the birthday boy", "eventType": "Kids' party", "date": "2026-11", "photo": null, "featured": true, "sample": true },
-    { "id": "t-4", "quote": "Professional, punctual and genuinely funny. Our awards night ran to the minute and people stayed for the whole thing.", "name": "Daniel K.", "role": "Events lead", "eventType": "Corporate", "date": "2026-12", "photo": null, "featured": true, "sample": true },
-    { "id": "t-5", "quote": "From the first planning call she just got us. The script sounded like our family, not a template.", "name": "Riya & Karan", "role": "Couple, engagement party", "eventType": "Wedding & sangeet", "date": "2026-07", "photo": null, "featured": false, "sample": true },
-    { "id": "t-6", "quote": "Four hundred people at our garba night and one very calm emcee. The floor was never empty.", "name": "Hetal S.", "role": "Committee member", "eventType": "Cultural & community", "date": "2026-10", "photo": null, "featured": false, "sample": true }
+    {
+      "id": "t-1",
+      "quote": "Juhi had our nani, our uni friends and forty over-excited kids all cheering at the same time. I still don't know how she did it.",
+      "name": "Priya & Arjun",
+      "role": "Couple",
+      "eventType": "Wedding & sangeet",
+      "date": "2026-10",
+      "photo": null,
+      "featured": true,
+      "sample": true
+    },
+    {
+      "id": "t-2",
+      "quote": "She moved from English to Gujarati without missing a beat. My grandparents felt like the whole evening was made for them.",
+      "name": "Mitesh P.",
+      "role": "Host, 25th anniversary",
+      "eventType": "Family celebration",
+      "date": "2026-08",
+      "photo": null,
+      "featured": true,
+      "sample": true
+    },
+    {
+      "id": "t-3",
+      "quote": "Thirty six-year-olds and zero meltdowns. The parents actually got to sit down and eat. We're booking her again next year.",
+      "name": "Sneha R.",
+      "role": "Mum of the birthday boy",
+      "eventType": "Kids' party",
+      "date": "2026-11",
+      "photo": null,
+      "featured": true,
+      "sample": true
+    },
+    {
+      "id": "t-4",
+      "quote": "Professional, punctual and genuinely funny. Our awards night ran to the minute and people stayed for the whole thing.",
+      "name": "Daniel K.",
+      "role": "Events lead",
+      "eventType": "Corporate",
+      "date": "2026-12",
+      "photo": null,
+      "featured": true,
+      "sample": true
+    },
+    {
+      "id": "t-5",
+      "quote": "From the first planning call she just got us. The script sounded like our family, not a template.",
+      "name": "Riya & Karan",
+      "role": "Couple, engagement party",
+      "eventType": "Wedding & sangeet",
+      "date": "2026-07",
+      "photo": null,
+      "featured": false,
+      "sample": true
+    },
+    {
+      "id": "t-6",
+      "quote": "Four hundred people at our garba night and one very calm emcee. The floor was never empty.",
+      "name": "Hetal S.",
+      "role": "Committee member",
+      "eventType": "Cultural & community",
+      "date": "2026-10",
+      "photo": null,
+      "featured": false,
+      "sample": true
+    }
   ]
 }
