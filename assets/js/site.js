@@ -226,7 +226,7 @@
           <p>${rich(l.text)}</p>
         </div>`).join('')}
       </div>
-      <div class="langs-foot reveal"><p>${rich(c.langs.foot)}</p>${btn('Check my availability', url('book'))}</div>
+      <div class="langs-foot reveal"><p>${rich(c.langs.foot)}</p>${btn('Check my availability', url('contact'))}</div>
     </div></section>`;
 
   const processSection = (c, { dark = false, eyebrow = 'How it works', title = 'From first hello to *show time*' } = {}) => `
@@ -247,7 +247,7 @@
       <div class="wrap">
         <h2 class="reveal">${rich(c.home.ctaTitle)}</h2>
         <p class="lead reveal">${rich(c.home.ctaText)}</p>
-        <div class="actions reveal">${btn('Book me', url('book'))}${btn('Services & prices', url('services'), 'btn-outline-light', false)}</div>
+        <div class="actions reveal">${btn('Contact me', url('contact'))}${btn('Services & prices', url('services'), 'btn-outline-light', false)}</div>
       </div>
     </section>`;
 
@@ -258,7 +258,7 @@
     if (digits(ct.whatsapp)) rows.push(`<li><a href="https://wa.me/${digits(ct.whatsapp)}" target="_blank" rel="noopener">${icon('whatsapp')}WhatsApp</a></li>`);
     if (ct.phone) rows.push(`<li><a href="tel:${esc(String(ct.phone).replace(/[^\d+]/g, ''))}">${icon('phone')}${esc(ct.phone)}</a></li>`);
     if (ct.instagram) rows.push(`<li><a href="https://www.instagram.com/${esc(ct.instagram)}/" target="_blank" rel="noopener">${icon('instagram')}@${esc(ct.instagram)}</a></li>`);
-    if (ct.area) rows.push(`<li><a href="${esc(url('book'))}">${icon('pin')}${esc(ct.area)}</a></li>`);
+    if (ct.area) rows.push(`<li><a href="${esc(url('contact'))}">${icon('pin')}${esc(ct.area)}</a></li>`);
     return `<div class="wrap">
       <div class="footer-grid">
         <div>
@@ -275,7 +275,7 @@
             <li><a href="${esc(url('services'))}">Services &amp; prices</a></li>
             <li><a href="${esc(url('events'))}">Events</a></li>
             <li><a href="${esc(url('testimonials'))}">Testimonials</a></li>
-            <li><a href="${esc(url('book'))}">Book me</a></li>
+            <li><a href="${esc(url('contact'))}">Contact me</a></li>
           </ul>
         </div>
         <div>
@@ -302,7 +302,7 @@
         <p class="hello"><span class="hello-dot"></span><span class="hello-words" aria-hidden="true"><span lang="en">Hello</span><span lang="hi">नमस्ते</span><span lang="gu">કેમ છો</span></span><span class="sr-only">Hello, namaste, kem chho.</span><span>I'm ${esc(c.brand.host)}</span></p>
         <h1 class="display">${rich(h.heroTitle)}</h1>
         <p class="lead">${rich(h.heroText)}</p>
-        <div class="actions">${btn('Check my availability', url('book'))}${btn('Services & prices', url('services'), 'btn-ghost', false)}</div>
+        <div class="actions">${btn('Check my availability', url('contact'))}${btn('Services & prices', url('services'), 'btn-ghost', false)}</div>
         <ul class="hero-points">
           <li>${icon('chat')}<span>English · <span lang="hi">हिंदी</span> · <span lang="gu">ગુજરાતી</span></span></li>
           <li>${icon('balloon')}Great with little guests</li>
@@ -407,7 +407,7 @@
       <div>
         <div class="prose reveal">${paras(a.body)}</div>
         <p class="sig reveal">${esc(c.brand.host)}</p>
-        <div class="actions reveal" style="margin-top:1.800rem">${btn('Book me', url('book'))}${btn('What I bring', url('what-i-bring'), 'btn-ghost', false)}</div>
+        <div class="actions reveal" style="margin-top:1.800rem">${btn('Contact me', url('contact'))}${btn('What I bring', url('what-i-bring'), 'btn-ghost', false)}</div>
       </div>
     </div></section>
 
@@ -471,7 +471,7 @@
           </div>
           <div class="ticket-stub">
             <div><div class="price-from">${/\d/.test(it.price) ? 'From' : 'Price'}</div><div class="price">${esc(it.price)}</div><div class="price-unit">${esc(it.unit || '')}</div></div>
-            <a class="btn btn-primary btn-sm" href="${esc(url('book'))}?type=${encodeURIComponent(it.type || '')}">Check a date${icon('arrow', 'ic-arrow')}</a>
+            <a class="btn btn-primary btn-sm" href="${esc(url('contact'))}?type=${encodeURIComponent(it.type || '')}">Check a date${icon('arrow', 'ic-arrow')}</a>
           </div>
         </article>`).join('')}</div>
       ${s.note ? `<p class="muted reveal" style="margin-top:1.600rem;max-width:46em">${rich(s.note)}</p>` : ''}
@@ -536,7 +536,7 @@
       ${rest.length ? `<div class="quote-cols" style="margin-top:1.200rem">${rest.map((t, i) => quoteCard(t, i)).join('')}</div>` : ''}
       <div class="notice reveal" style="margin-top:2rem;display:flex;flex-wrap:wrap;gap:.8rem 1.500rem;align-items:center;justify-content:space-between">
         <span><strong>Have I hosted your event?</strong> I would love to hear how it went.</span>
-        <a class="link" href="${esc(url('book'))}#enquiry">Send me a few words ${icon('arrow')}</a>
+        <a class="link" href="${esc(url('contact'))}#enquiry">Send me a few words ${icon('arrow')}</a>
       </div>
     </div></section>
     ${ctaSection(c)}`;
@@ -546,7 +546,7 @@
     const ct = c.contact || {};
     const opt = (list, sel) => list.map((o) => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
     return `
-    ${pageHero({ eyebrow: 'Book me', title: 'Check a date, start a *conversation*', lead: `Pick a date to see if I'm free and tell me about your event. I'll message you on WhatsApp ${ct.replyTime || 'soon'} to take it from there. Nothing is locked in until we've spoken.` })}
+    ${pageHero({ eyebrow: 'Contact me', title: 'Check a date, start a *conversation*', lead: `Pick a date to see if I'm free and tell me about your event. I'll message you on WhatsApp ${ct.replyTime || 'soon'} to take it from there. Nothing is locked in until we've spoken.` })}
     <section class="section-tight" style="padding-top:.5rem"><div class="wrap book-grid">
       <div class="book-side">
         <div class="panel" id="cal-panel">
@@ -673,7 +673,7 @@
           ${(cur.languages || []).length ? `<p class="quote-tags">${cur.languages.map((l) => `<span class="chip">${icon('chat')}${esc(l)}</span>`).join('')}</p>` : ''}
           <div class="actions">
             ${cur.video ? `<button class="btn btn-rani btn-sm" type="button" data-video>${icon('play')}Watch the video</button>` : ''}
-            <a class="btn btn-primary btn-sm" href="${esc(url('book'))}?type=${encodeURIComponent(cur.type || '')}">Planning something similar?${icon('arrow', 'ic-arrow')}</a>
+            <a class="btn btn-primary btn-sm" href="${esc(url('contact'))}?type=${encodeURIComponent(cur.type || '')}">Planning something similar?${icon('arrow', 'ic-arrow')}</a>
           </div>
         </div>`;
       stage();
@@ -916,7 +916,7 @@
         <div class="tick">${icon('check')}</div>
         <h2>Request sent</h2><p class="lead" style="margin-inline:auto">Thank you, ${esc(d.name.split(/\s+/)[0])}. Your request is with me, and I'll message you on WhatsApp ${esc(ct.replyTime || 'soon')}.</p>
         <pre>${esc(recap(d))}</pre>
-        <div class="actions" style="justify-content:center"><a class="btn btn-ghost btn-sm" href="${esc(url('book'))}">Send another request</a><a class="btn btn-ghost btn-sm" href="${esc(ROOT)}">Back to the home page</a></div>
+        <div class="actions" style="justify-content:center"><a class="btn btn-ghost btn-sm" href="${esc(url('contact'))}">Send another request</a><a class="btn btn-ghost btn-sm" href="${esc(ROOT)}">Back to the home page</a></div>
       </div>`;
       $('.sent', panel).focus({ preventScroll: true });
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -992,7 +992,7 @@
     const stuck = () => header.classList.toggle('is-stuck', window.scrollY > 8);
     window.addEventListener('scroll', stuck, { passive: true });
     stuck();
-    const here = { home: './', about: 'about', bring: 'what-i-bring', services: 'services', events: 'events', testimonials: 'testimonials', book: 'book' }[PAGE];
+    const here = { home: './', about: 'about', bring: 'what-i-bring', services: 'services', events: 'events', testimonials: 'testimonials', book: 'contact' }[PAGE];
     if (here) $(`.nav a[href="${here}"]`)?.setAttribute('aria-current', 'page');
   }
 

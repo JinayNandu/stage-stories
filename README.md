@@ -7,15 +7,16 @@ JavaScript with no build step, made to be hosted free on GitHub Pages.
 
 | Path | What it is |
 | --- | --- |
-| `index.html`, `about.html`, `what-i-bring.html`, `services.html`, `events.html`, `testimonials.html`, `book.html` | Page shells: the menu and an empty `<main>`. Written by `tools/make-pages.pl`, so edit the template there, not the files. |
+| `index.html`, `about.html`, `what-i-bring.html`, `services.html`, `events.html`, `testimonials.html`, `contact.html` | Page shells: the menu and an empty `<main>`. Written by `tools/make-pages.pl`, so edit the template there, not the files. |
 | `content/site.json` | **Every word, price, event, testimonial and booked date on the site.** |
 | `media/` | Photos. `media/samples/` are the placeholders; `media/uploads/` is where the update page puts real ones. |
 | `assets/` | The design (`css/site.css`), the page code (`js/site.js`) and icons. |
 | `admin/` | The update page Juhi uses to change the site herself. |
 | `tools/` | A small preview server and the page generator. Not needed by the live site. |
 
-Pages have clean addresses (`/services`, `/book`); GitHub Pages serves
-`services.html` for `/services`, and so does the preview server.
+Pages have clean addresses (`/services`, `/contact`); GitHub Pages serves
+`services.html` for `/services`, and so does the preview server. `book.html`
+only forwards to `/contact`, the page's name before it became "Contact me".
 
 ## Previewing on this computer
 
@@ -87,7 +88,7 @@ Google*. It is the last item on the "Before you share your site" list.
 
 ## How booking requests reach Juhi
 
-The Book me page shows her calendar and a form that asks for the visitor's
+The Contact me page shows her calendar and a form that asks for the visitor's
 WhatsApp number, email and event details. Sending it does not open WhatsApp,
 email or Instagram on the visitor's side. The request is posted to Juhi's
 **enquiry inbox**, and she replies on WhatsApp herself.
@@ -95,7 +96,8 @@ email or Instagram on the visitor's side. The request is posted to Juhi's
 - **The inbox** is a small program in her own Google account (its code is
   `admin/inbox.gs.txt`). Requests are kept there and not in this repository,
   because these files are public and a request holds someone's name, number
-  and email. It also emails her when a new one arrives.
+  and email. It also emails her when a new one arrives; where those alerts go,
+  and a button to send a test, are under *Enquiries > Inbox settings*.
 - **Enquiries**, on the update page, lists them as New, Booked and Closed.
   Each has a WhatsApp button that opens a chat with that person.
 - **Confirm booking** blocks the public calendar: the whole day, or only the

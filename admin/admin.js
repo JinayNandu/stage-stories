@@ -10,7 +10,7 @@
      - on this computer's preview server (tools/serve.pl), it is written
        straight to the files on disk, so everything can be tried safely.
 
-   Requests sent from the Book me page are the one thing NOT kept with the
+   Requests sent from the Contact me page are the one thing NOT kept with the
    site, because the site's files are public and a request holds someone's
    name, number and email. They go to a small private inbox in the owner's
    own Google account (admin/inbox.gs.txt is its code); this page reads them
@@ -734,7 +734,7 @@
       ],
     },
     faq: {
-      title: 'Questions & answers', sub: 'Shown on the Services and Book me pages',
+      title: 'Questions & answers', sub: 'Shown on the Services and Contact me pages',
       read: (c) => ({ items: c.faq }),
       write: (c, v) => { c.faq = v.items; },
       fields: [
@@ -752,14 +752,14 @@
       const { eventTypes, minNoticeDays, listed, ...contact } = v;
       (c.launch ||= {}).listed = !!listed;
       contact.whatsapp = waNumber(contact.whatsapp);
-      delete contact.formKey; // from an earlier version of the Book me form
+      delete contact.formKey; // from an earlier version of the Contact me form
       contact.instagram = String(contact.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
       c.contact = contact;
       c.eventTypes = eventTypes;
       (c.availability ||= {}).minNoticeDays = Math.max(0, Math.min(60, minNoticeDays));
     },
     fields: [
-      { key: 'whatsapp', label: 'WhatsApp number shown on your site (optional)', type: 'tel', placeholder: 'e.g. 0412 345 678', hint: 'Requests from the Book me page reach you without this. Fill it in only if you want a WhatsApp link at the bottom of every page.' },
+      { key: 'whatsapp', label: 'WhatsApp number shown on your site (optional)', type: 'tel', placeholder: 'e.g. 0412 345 678', hint: 'Requests from the Contact me page reach you without this. Fill it in only if you want a WhatsApp link at the bottom of every page.' },
       { key: 'email', label: 'Email shown on your site (optional)', type: 'email' },
       { key: 'phone', label: 'Phone number shown on your site (optional)', type: 'tel' },
       { key: 'instagram', label: 'Instagram name', type: 'text', placeholder: 'yourname' },
@@ -801,7 +801,7 @@
   function checklist(c) {
     const list = [];
     const samples = (k) => (c[k] || []).filter((x) => x.sample).length;
-    if (!inboxAt()) list.push({ text: 'Connect your enquiry inbox. Until then the form on your Book me page cannot send.', href: '#/enquiries/setup' });
+    if (!inboxAt()) list.push({ text: 'Connect your enquiry inbox. Until then the form on your Contact me page cannot send.', href: '#/enquiries/setup' });
     if (!c.home || !c.home.heroImage) list.push({ text: 'Add your photo to the top of the home page.', href: '#/pages/home' });
     if (!c.launch || !c.launch.copyReviewed) list.push({ text: 'The About page is a first draft written for you. Make it yours.', href: '#/pages/about' });
     if (!c.launch || !c.launch.pricesConfirmed) list.push({ text: 'The prices are placeholders. Check them and save.', href: '#/pages/services' });
@@ -824,7 +824,7 @@
     const av = c.availability || {};
     const booked = new Set([...(av.booked || []), ...(av.partial || []).map((p) => p.date)].filter((d) => d >= today)).size;
     const quick = (href, ic, title, sub) => h('a', { href }, h('span', { class: 'dot' }, icon(ic)), h('b', {}, title), h('small', {}, sub));
-    // Requests from the Book me page: say how many are waiting as soon as the inbox answers.
+    // Requests from the Contact me page: say how many are waiting as soon as the inbox answers.
     const news = h('small', {}, !inboxAt() ? 'Not connected yet. Tap to set it up.' : !inboxKey() ? 'Link this device to see your requests.' : 'Checking for new requests…');
     const banner = h('a', { class: 'inbox-banner', href: '#/enquiries' }, h('span', { class: 'dot' }, icon('inbox')), h('span', { class: 'item-text' }, h('b', {}, 'Enquiries'), news), icon('right'));
     if (inboxAt() && inboxKey()) {
@@ -1099,13 +1099,13 @@
       h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { booked.clear(); hours.clear(); sel = ''; markDirty(); draw(); drawDay(); } }, 'Clear them all')) : null,
     box,
     day,
-    h('p', { class: 'intro' }, 'On the Book me page, visitors cannot choose a date that is booked all day. On a date with some hours booked they see which hours are taken. Confirming a request under Enquiries fills this in for you.'),
+    h('p', { class: 'intro' }, 'On the Contact me page, visitors cannot choose a date that is booked all day. On a date with some hours booked they see which hours are taken. Confirming a request under Enquiries fills this in for you.'),
     h('div', { class: 'savebar' }, h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), 'Save my calendar')));
     screen('My calendar', '', el);
   }
 
   /* --------------------------------------------------------------- enquiries */
-  // A request from the Book me page holds someone's name, number and email,
+  // A request from the Contact me page holds someone's name, number and email,
   // so it is not kept with the site, whose files are public. It goes to a
   // small inbox in the owner's own Google account (inbox.gs.txt is its code).
   // The inbox's address is in content/site.json; the key that opens it is kept
@@ -1116,7 +1116,9 @@
     key: 'This device has the wrong key for your enquiry inbox.',
     gone: 'That request is no longer in your inbox.',
     request: 'Your enquiry inbox could not read that.',
-    action: 'Your enquiry inbox is running older code. Open "Inbox settings" and follow the steps again.',
+    action: 'Your enquiry inbox is running older code. Open "Inbox settings" and update it.',
+    invalid: 'That email address does not look right.',
+    noaddress: 'There is no address to send alerts to yet. Type your email first.',
   };
   async function inbox(action, extra = {}, at = inboxAt(), key = inboxKey()) {
     let res;
@@ -1130,14 +1132,37 @@
     let out = null;
     try { out = await res.json(); } catch { /* something other than the inbox answered */ }
     if (!out || typeof out.ok !== 'boolean') throw new Fail('That address did not answer like your enquiry inbox.', res.status);
-    if (!out.ok) throw new Fail(INBOX_SAYS[out.error] || `Your enquiry inbox hit a problem${out.detail ? `: ${out.detail}` : ''}.`, 400);
+    if (!out.ok) {
+      const said = out.error === 'mail' ? `Google could not send the email${out.detail ? `: ${out.detail}` : '.'}`
+        : INBOX_SAYS[out.error] || `Your enquiry inbox hit a problem${out.detail ? `: ${out.detail}` : ''}.`;
+      const fail = new Fail(said, 400);
+      fail.out = out; // the inbox still reports the state of its alerts with a refusal
+      throw fail;
+    }
     return out;
+  }
+  // What the inbox says about its alert emails. The first version of the
+  // inbox code said nothing ("old"), which is why a missing address used to
+  // go unnoticed.
+  function alertInfo(out) {
+    let last = null;
+    try { last = out.lastAlert ? JSON.parse(out.lastAlert) : null; } catch { /* leave it unknown */ }
+    return { old: !(out.version >= 2), to: String(out.alerts || ''), last };
   }
   async function loadEnquiries(force) {
     if (!force && S.enq.items && Date.now() - S.enq.at < 30000) return S.enq.items;
     const out = await inbox('list');
-    S.enq = { items: Array.isArray(out.items) ? out.items : [], at: Date.now() };
+    S.enq = { items: Array.isArray(out.items) ? out.items : [], at: Date.now(), alerts: alertInfo(out) };
     return S.enq.items;
+  }
+  // A line for the top of the Enquiries screen when the alerts need attention.
+  function alertWarning(a) {
+    if (!a) return null;
+    const link = h('a', { class: 'btn btn-ghost btn-sm', href: '#/enquiries/setup' }, a.old ? 'Update my inbox' : 'Email alerts');
+    if (a.old) return h('p', { class: 'notice warn' }, 'Your inbox is running its first version, which cannot tell this page whether its alert emails are going out. A two-minute update fixes that. ', link);
+    if (!a.to) return h('p', { class: 'notice warn' }, 'Email alerts are off, so you will not hear when a request arrives. ', link);
+    if (a.last && a.last.ok === false) return h('p', { class: 'notice bad' }, `The last alert email could not be sent${a.last.error ? `: ${a.last.error}` : '.'} `, link);
+    return null;
   }
   const putEnquiry = (item) => { const list = S.enq.items || []; const i = list.findIndex((q) => q.id === item.id); if (i >= 0) list[i] = item; };
   const dropEnquiry = (id) => { S.enq.items = (S.enq.items || []).filter((q) => q.id !== id); };
@@ -1160,7 +1185,7 @@
 
   const ENQ_TABS = [['new', 'New'], ['confirmed', 'Booked'], ['closed', 'Closed']];
   const ENQ_EMPTY = {
-    new: 'No new requests. When someone fills in the form on your Book me page, it shows up here and you get an email.',
+    new: 'No new requests. When someone fills in the form on your Contact me page, it shows up here and you get an email.',
     confirmed: 'Nothing booked from here yet. Confirm a request and it moves to this list.',
     closed: 'Nothing here. Requests you mark "Not going ahead" and bookings you cancel end up in this list.',
   };
@@ -1175,6 +1200,7 @@
       const count = (s) => items.filter((q) => q.status === s).length;
       const list = items.filter((q) => q.status === tab);
       body.replaceChildren(
+        alertWarning(S.enq.alerts),
         h('nav', { class: 'tabs', 'aria-label': 'Which requests' },
           ENQ_TABS.map(([id, label]) => h('a', { href: id === 'new' ? '#/enquiries' : `#/enquiries/${id}`, 'aria-current': id === tab ? 'page' : null }, label, h('span', {}, String(count(id)))))),
         list.length ? h('div', { class: 'enqs' }, list.map((q) => enquiryCard(q, () => refresh(false)))) : h('p', { class: 'empty' }, ENQ_EMPTY[tab]),
@@ -1340,8 +1366,8 @@
   function inboxIntro() {
     screen('Enquiries', '',
       h('section', { class: 'card' },
-        h('h2', { style: 'font-size:1.4rem;margin-bottom:.6rem' }, 'Requests from your Book me page'),
-        h('p', {}, 'When someone fills in the form on your Book me page, their request lands here and you get an email. You message them on WhatsApp, and once it is agreed you confirm the booking, which blocks that day, or just those hours, on your public calendar.'),
+        h('h2', { style: 'font-size:1.4rem;margin-bottom:.6rem' }, 'Requests from your Contact me page'),
+        h('p', {}, 'When someone fills in the form on your Contact me page, their request lands here and you get an email. You message them on WhatsApp, and once it is agreed you confirm the booking, which blocks that day, or just those hours, on your public calendar.'),
         h('p', { class: 'notice' }, 'Your inbox is not connected yet, so the form on your site cannot send.'),
         h('a', { class: 'btn btn-primary btn-block', href: '#/enquiries/setup', style: 'margin-top:1rem' }, 'Set up the inbox')));
   }
@@ -1376,6 +1402,9 @@
 
   function inboxSetup() {
     const c = S.content;
+    const connected = !!inboxAt();
+    const here = S.route;
+    const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
     const email = h('input', { id: 'in-email', type: 'email', value: (c.contact || {}).email || '', placeholder: 'you@example.com', autocomplete: 'email' });
     const address = h('input', { id: 'in-url', type: 'url', value: inboxAt(), placeholder: 'https://script.google.com/macros/s/…/exec', autocomplete: 'off' });
     const msg = h('p', { class: 'notice bad', hidden: true });
@@ -1385,7 +1414,10 @@
     const copyCode = async (e) => {
       const btn = e.currentTarget;
       const to = email.value.trim();
-      if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { toast('That email address does not look right.', 'bad'); email.focus(); return; }
+      // Without an address the inbox sends no alerts at all, so it is not optional.
+      if (!EMAIL.test(to)) { toast('First type the email address your alerts should go to.', 'bad'); email.focus(); return; }
+      // The new code must carry the key the inbox already has, and only a linked device knows it.
+      if (connected && !inboxKey()) { toast('Link this device to your inbox first: open Enquiries and follow the steps there.', 'bad'); return; }
       let code;
       try {
         const r = await fetch(new URL('inbox.gs.txt', location.href), { cache: 'no-store' });
@@ -1413,55 +1445,141 @@
       }
     };
 
+    /* ----- email alerts: shown once the inbox is connected ----- */
+    const alertsCard = h('section', { class: 'card alerts' });
+    const steps = h('details', { class: 'more', open: !connected });
+    const lastText = (a) => {
+      if (!a.to) return 'Alerts are off: there is no address to send them to.';
+      if (a.last && a.last.ok === false) return `The last alert could not be sent (${ago(a.last.at)})${a.last.error ? `: ${a.last.error}` : '.'}`;
+      if (a.last && a.last.ok) return `The last alert was sent ${ago(a.last.at)}.`;
+      return 'No alert has been sent yet.';
+    };
+    const drawAlerts = (a) => {
+      const title = h('h2', {}, 'Email alerts');
+      if (!a) { alertsCard.replaceChildren(title, h('p', { class: 'wait' }, h('span', { class: 'spin' }), 'Asking your inbox…')); return; }
+      if (a.problem) { alertsCard.replaceChildren(title, h('p', { class: 'notice bad' }, a.problem)); return; }
+      if (a.old) {
+        steps.open = true;
+        alertsCard.replaceChildren(title, h('p', { class: 'notice warn' }, 'Your inbox is running its first version. That version only sends alerts if an email address was typed in when it was set up, and it cannot tell this page whether they are going out. Update it with the steps below. It takes about two minutes, and the requests you already have are kept.'));
+        return;
+      }
+      const to = h('input', { id: 'al-to', type: 'email', value: a.to, placeholder: 'you@example.com', autocomplete: 'email' });
+      const run = async (label, extra, done) => {
+        busy(true, label);
+        try {
+          const now = alertInfo(await inbox('alerts', extra));
+          S.enq.alerts = now;
+          busy(false);
+          toast(done(now));
+          drawAlerts(now);
+        } catch (e) {
+          busy(false);
+          toast(e instanceof Fail ? e.message : 'Something went wrong. Nothing was changed.', 'bad');
+          if (e.out && e.out.version >= 2) { S.enq.alerts = alertInfo(e.out); drawAlerts(S.enq.alerts); }
+        }
+      };
+      alertsCard.replaceChildren(title,
+        h('p', {}, 'Each new request is emailed to this address as it arrives.'),
+        h('div', { class: 'field' }, h('label', { for: 'al-to' }, 'Send alerts to'), to),
+        h('p', { class: `hint${!a.to || (a.last && a.last.ok === false) ? ' is-bad' : ''}` }, lastText(a)),
+        h('div', { class: 'two' },
+          h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => run('Saving…', { to: to.value.trim() }, (n) => (n.to ? `Alerts will go to ${n.to}.` : 'Alerts are switched off.')) }, 'Save'),
+          h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => run('Sending a test…', { to: to.value.trim(), test: true }, (n) => `Test sent to ${n.to}. Look in your inbox, and in spam.`) }, icon('mail'), 'Send me a test')));
+    };
+
     const connect = async (e) => {
       e.preventDefault();
       const at = address.value.trim();
       say('');
       if (!/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/|macros\/)s\/[\w-]+\/exec$/.test(at)) { say('That does not look like the web app address. It starts with https://script.google.com/ and ends with /exec.'); return; }
-      if (!inboxKey()) { say('Press "Copy my inbox code" first, and paste that code into Google.'); return; }
+      if (!inboxKey()) { say(connected ? 'Link this device to your inbox first: open Enquiries and follow the steps there.' : 'Press "Copy my inbox code" first, and paste that code into Google.'); return; }
       busy(true, 'Checking your inbox…');
+      let out;
       try {
-        await inbox('ping', {}, at);
+        out = await inbox('ping', {}, at);
       } catch (err) {
         busy(false);
-        say(`${err instanceof Fail ? err.message : 'That did not work.'} In Google, check that "Who has access" is set to Anyone and that the code is the one copied from this page. After changing the code, deploy it again as a new version.`);
+        say(`${err instanceof Fail ? err.message : 'That did not work.'} In Google, check that "Who has access" is set to Anyone and that the code is the one copied from this page. After changing the code, publish it again as a new version.`);
         return;
       }
       busy(false);
-      const ok = await commit({ message: 'Connect the enquiry inbox', quiet: true, mutate: (x) => { x.enquiries = { ...(x.enquiries || {}), endpoint: at }; } });
-      if (!ok) return;
-      S.enq = { items: null, at: 0 };
-      toast(S.store.live ? 'Connected. The form on your Book me page will start sending in about a minute.' : 'Connected.');
+      if (at !== inboxAt()) {
+        const ok = await commit({ message: 'Connect the enquiry inbox', quiet: true, mutate: (x) => { x.enquiries = { ...(x.enquiries || {}), endpoint: at }; } });
+        if (!ok) return;
+      }
+      const a = alertInfo(out);
+      S.enq = { items: null, at: 0, alerts: a };
+      if (a.old) {
+        say('Your inbox answered, but it is still running its first version. In Google, check that you pasted the new code over the old, saved it, and published it with Deploy > Manage deployments > the pencil > Version: New version.');
+        if (connected) drawAlerts(a);
+        return;
+      }
+      if (connected) {
+        toast(a.to ? `Your inbox is up to date. Alerts go to ${a.to}.` : 'Your inbox is up to date.');
+        drawAlerts(a);
+        steps.open = false;
+        return;
+      }
+      toast(S.store.live ? 'Connected. The form on your Contact me page will start sending in about a minute.' : 'Connected.');
       location.hash = '#/enquiries';
     };
 
     const step = (n, title, ...kids) => h('li', {}, h('span', { class: 'n' }, String(n)), h('div', {}, h('h3', {}, title), ...kids));
+    const copyStep = step(1, 'Copy your inbox code',
+      h('div', { class: 'field' }, h('label', { for: 'in-email' }, 'Email address for "new request" alerts'), email,
+        h('p', { class: 'hint' }, 'Needed, or no alerts are sent. It stays private: it goes into your inbox code, not onto your site.')),
+      h('button', { class: 'btn btn-primary', type: 'button', onclick: copyCode }, icon('copy'), 'Copy my inbox code'),
+      codeBox);
+    const lastStep = (title, label) => step(4, title,
+      h('div', { class: 'field' }, h('label', { for: 'in-url' }, 'Web app URL'), address),
+      msg,
+      h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), label));
+    const firstTime = [
+      copyStep,
+      step(2, 'Paste it into Google',
+        h('ol', { class: 'substeps' },
+          h('li', {}, 'Open ', h('a', { href: 'https://script.new', target: '_blank', rel: 'noopener' }, 'script.new'), ' in a new tab, signed in to your own Google account (a personal one, not a work one).'),
+          h('li', {}, 'Click "Untitled project" at the top and call it Stage Stories inbox.'),
+          h('li', {}, 'Click into the code, select all of it, and paste over it. Save with Ctrl+S.'))),
+      step(3, 'Switch it on',
+        h('ol', { class: 'substeps' },
+          h('li', {}, 'Top right: Deploy, then New deployment. Click the cog beside "Select type" and choose Web app.'),
+          h('li', {}, 'Set "Execute as" to Me, and "Who has access" to Anyone. Press Deploy.'),
+          h('li', {}, 'Press Authorize access and pick your account. If Google says it hasn\'t verified this app, click Advanced, then "Go to Stage Stories inbox (unsafe)", then Allow. Google says that because the program is your own and not a published app. The one permission it needs is to send you the alert emails.'),
+          h('li', {}, 'Copy the Web app URL that appears.'))),
+      lastStep('Paste the address here', 'Connect my inbox'),
+    ];
+    const update = [
+      copyStep,
+      step(2, 'Paste it over the old code',
+        h('ol', { class: 'substeps' },
+          h('li', {}, 'Open ', h('a', { href: 'https://script.google.com/home', target: '_blank', rel: 'noopener' }, 'script.google.com'), ' in the Google account that holds your inbox, and open Stage Stories inbox.'),
+          h('li', {}, 'Click into the code, select all of it, and paste over it. Save with Ctrl+S.'))),
+      step(3, 'Publish it as a new version',
+        h('ol', { class: 'substeps' },
+          h('li', {}, 'Top right: Deploy, then Manage deployments.'),
+          h('li', {}, 'Click the pencil, and under Version choose New version. Press Deploy.'),
+          h('li', {}, 'The web address stays the same. If Google asks you to authorize again, allow it.'))),
+      lastStep('Check it here', 'Check my inbox'),
+    ];
+
+    steps.append(
+      h('summary', {}, connected ? 'Update the inbox code, or move it' : 'Set up the inbox'),
+      h('form', { class: 'editor', novalidate: true, onsubmit: connect }, h('ol', { class: 'steps' }, connected ? update : firstTime)));
+
     screen('Enquiry inbox', 'enquiries',
-      h('p', { class: 'intro' }, 'Requests from your Book me page are kept privately in your own Google account, and each new one is emailed to you. Setting this up takes about five minutes and is done once.'),
-      inboxAt() ? h('p', { class: 'notice good' }, 'Your inbox is connected. You only need this page again to move it to another Google account or to update its code.') : null,
-      h('form', { class: 'editor', novalidate: true, onsubmit: connect },
-        h('ol', { class: 'steps' },
-          step(1, 'Copy your inbox code',
-            h('div', { class: 'field' }, h('label', { for: 'in-email' }, 'Email address for "new request" alerts'), email,
-              h('p', { class: 'hint' }, 'It stays private: it goes into your inbox code, not onto your site.')),
-            h('button', { class: 'btn btn-primary', type: 'button', onclick: copyCode }, icon('copy'), 'Copy my inbox code'),
-            codeBox),
-          step(2, 'Paste it into Google',
-            h('ol', { class: 'substeps' },
-              h('li', {}, 'Open ', h('a', { href: 'https://script.new', target: '_blank', rel: 'noopener' }, 'script.new'), ' in a new tab, signed in to your own Google account (a personal one, not a work one).'),
-              h('li', {}, 'Click "Untitled project" at the top and call it Stage Stories inbox.'),
-              h('li', {}, 'Click into the code, select all of it, and paste over it. Save with Ctrl+S.'))),
-          step(3, 'Switch it on',
-            h('ol', { class: 'substeps' },
-              h('li', {}, 'Top right: Deploy, then New deployment. Click the cog beside "Select type" and choose Web app.'),
-              h('li', {}, 'Set "Execute as" to Me, and "Who has access" to Anyone. Press Deploy.'),
-              h('li', {}, 'Press Authorize access and pick your account. If Google says it hasn\'t verified this app, click Advanced, then "Go to Stage Stories inbox (unsafe)", then Allow. Google says that because the program is your own and not a published app. The one permission it needs is to send you the alert emails.'),
-              h('li', {}, 'Copy the Web app URL that appears.'))),
-          step(4, 'Paste the address here',
-            h('div', { class: 'field' }, h('label', { for: 'in-url' }, 'Web app URL'), address),
-            msg,
-            h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), inboxAt() ? 'Check and save' : 'Connect my inbox')))),
-      h('p', { class: 'intro', style: 'margin-top:1.2rem' }, 'Afterwards, send yourself a fresh sign-in link from Contact details & settings, "Use another device". It carries the inbox key, so your phone can open your requests too.'));
+      h('p', { class: 'intro' }, connected
+        ? 'Requests from your Contact me page are kept privately in your own Google account, and each new one is emailed to you.'
+        : 'Requests from your Contact me page are kept privately in your own Google account, and each new one is emailed to you. Setting this up takes about five minutes and is done once.'),
+      connected ? alertsCard : null,
+      steps,
+      connected ? null : h('p', { class: 'intro', style: 'margin-top:1.2rem' }, 'Afterwards, send yourself a fresh sign-in link from Contact details & settings, "Use another device". It carries the inbox key, so your phone can open your requests too.'));
+
+    if (!connected) return;
+    if (!inboxKey()) { drawAlerts({ problem: 'This device is not linked to your inbox yet. Open Enquiries and follow the steps there, then come back.' }); return; }
+    drawAlerts(null);
+    inbox('ping').then((out) => { if (S.route === here) drawAlerts(alertInfo(out)); })
+      .catch((e) => { if (S.route === here) drawAlerts({ problem: e instanceof Fail ? e.message : 'Could not reach your inbox.' }); });
   }
 
   function pagesScreen() {

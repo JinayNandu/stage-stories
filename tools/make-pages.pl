@@ -21,7 +21,7 @@ my $root = File::Spec->rel2abs(dirname(dirname(__FILE__)));
 my $SITE_URL = 'https://jinaynandu.github.io/stage-stories/';
 
 # Bump when site.css or site.js change, so browsers fetch the new copy.
-my $VERSION = '5';
+my $VERSION = '6';
 
 my @pages = (
   { file => 'index.html', page => 'home',
@@ -42,10 +42,16 @@ my @pages = (
   { file => 'testimonials.html', page => 'testimonials',
     title => 'Testimonials | Stage Stories',
     desc  => 'What couples, families and organisers say about having Juhi host their event.' },
-  { file => 'book.html', page => 'book',
-    title => 'Book me | Stage Stories',
-    desc  => "Check Juhi's availability and send an enquiry for your wedding, party, cultural night or corporate event." },
+  # The page is called "Contact me". Inside the code it keeps its first name,
+  # "book" (data-page, the book() and wireBook() functions in site.js).
+  { file => 'contact.html', page => 'book',
+    title => 'Contact me | Stage Stories',
+    desc  => "Check Juhi's availability and send a request for your wedding, party, cultural night or corporate event." },
 );
+
+# Addresses the site used to have. Each becomes a small page that forwards
+# to the new one, so links people already saved or shared keep working.
+my %moved = ('book.html' => 'contact');
 
 my $template = <<'HTML';
 <!doctype html>
@@ -80,9 +86,9 @@ my $template = <<'HTML';
       <a href="services">Services</a>
       <a href="events">Events</a>
       <a href="testimonials">Testimonials</a>
-      <a class="btn btn-primary" href="book">Book me</a>
+      <a class="btn btn-primary" href="contact">Contact me</a>
     </nav>
-    <a class="btn btn-primary btn-sm header-cta" href="book">Book me</a>
+    <a class="btn btn-primary btn-sm header-cta" href="contact">Contact me</a>
     <button class="nav-toggle" type="button" aria-expanded="false" aria-controls="nav" aria-label="Menu"><span></span><span></span><span></span></button>
   </div>
 </header>
@@ -124,4 +130,30 @@ for my $p (@pages) {
   print $fh $html;
   close $fh;
   print "wrote $p->{file}\n";
+}
+
+# The forwarding pages. The script keeps whatever followed the address
+# (?date=..., #enquiry); the refresh tag covers a browser with scripts off.
+for my $old (sort keys %moved) {
+  my $to = $moved{$old};
+  my $html = <<"HTML";
+<!doctype html>
+<html lang="en-AU">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stage Stories</title>
+<meta name="robots" content="noindex">
+<script>location.replace('$to' + location.search + location.hash);</script>
+<meta http-equiv="refresh" content="0; url=$to">
+</head>
+<body>
+<p style="font: 1rem/1.5 system-ui, sans-serif; padding: 2rem"><a href="$to">This page has moved. Continue to Stage Stories.</a></p>
+</body>
+</html>
+HTML
+  open my $fh, '>:raw', "$root/$old" or die "write $old: $!\n";
+  print $fh $html;
+  close $fh;
+  print "wrote $old (forwards to $to)\n";
 }

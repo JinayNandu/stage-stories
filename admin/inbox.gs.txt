@@ -3,7 +3,7 @@
  *
  * This small program belongs to you and runs in your own Google account.
  * It does three things:
- *   1. takes each request sent from the Book me page of your website,
+ *   1. takes each request sent from the Contact me page of your website,
  *   2. keeps it privately, in this project's own storage,
  *   3. emails you so you know it has arrived.
  * Your update page reads the requests from here using the key below, so
@@ -13,8 +13,9 @@
  *   Deploy > Manage deployments > the pencil > Version: New version > Deploy
  * so that its web address stays the same.
  */
+var VERSION = 2;            // 2: the update page can see and change where alerts go
 var KEY = '__KEY__';        // what your update page uses to read the requests
-var NOTIFY = '__EMAIL__';   // where the "new request" email goes ('' for none)
+var NOTIFY = '__EMAIL__';   // where the "new request" email goes, until you change it on your update page
 var SITE = '__SITE__';      // your website's address
 var KEEP = 300;             // how many requests are kept; the oldest closed ones go first
 var KEEP_CHARS = 160000;    // and how much text they may add up to
@@ -34,8 +35,9 @@ function doPost(e) {
   try {
     if (req.action === 'submit') return reply(submit(req));
     if (KEY.length < 20 || KEY.indexOf('__') === 0 || req.key !== KEY) return reply({ ok: false, error: 'key' });
-    if (req.action === 'ping') return reply({ ok: true, version: 1, total: all().length });
-    if (req.action === 'list') return reply({ ok: true, items: all() });
+    if (req.action === 'ping') return reply(about({ ok: true, total: all().length }));
+    if (req.action === 'list') return reply(about({ ok: true, items: all() }));
+    if (req.action === 'alerts') return reply(alerts(req));
     if (req.action === 'update') return reply(update(req));
     if (req.action === 'remove') return reply(remove(req));
     return reply({ ok: false, error: 'action' });
@@ -70,8 +72,60 @@ function submit(req) {
   } finally {
     lock.releaseLock();
   }
-  try { notify(en); } catch (err) { /* the request is safely stored even if the email fails */ }
+  // The request is safely stored by now. Whether its email went out is noted
+  // down, so the update page can say so instead of leaving you guessing.
+  try {
+    if (notify(en)) note(true, '');
+  } catch (err) {
+    note(false, why(err));
+  }
   return { ok: true };
+}
+
+/* ---- the alert emails: where they go, and whether the last one went ---- */
+function alertTo() {
+  var saved = store().getProperty('notify');     // set from the update page
+  if (saved !== null) return saved;
+  return NOTIFY.indexOf('__') === 0 ? '' : NOTIFY;
+}
+
+function note(ok, error) {
+  store().setProperty('alert_last', JSON.stringify({ at: new Date().toISOString(), ok: ok, error: error }));
+}
+
+function why(err) {
+  return String(err && err.message ? err.message : err).slice(0, 300);
+}
+
+// Added to the answers the update page gets, so it always knows the state of the alerts.
+function about(out) {
+  out.version = VERSION;
+  out.alerts = alertTo();
+  out.lastAlert = store().getProperty('alert_last') || '';
+  return out;
+}
+
+// From the update page: change the address ("to"), send a test, or both.
+function alerts(req) {
+  if (typeof req.to === 'string') {
+    var to = text(req.to, 120);
+    if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) return about({ ok: false, error: 'invalid' });
+    store().setProperty('notify', to);
+  }
+  if (req.test) {
+    var where = alertTo();
+    if (!where) return about({ ok: false, error: 'noaddress' });
+    try {
+      MailApp.sendEmail(where, 'Test alert from your Stage Stories inbox',
+        'This is a test from your update page.\n\nWhen someone sends a request from your website, an email like this one arrives here with their details.\n\nNothing needs doing.',
+        { name: 'Stage Stories website' });
+      note(true, '');
+    } catch (err) {
+      note(false, why(err));
+      return about({ ok: false, error: 'mail', detail: why(err) });
+    }
+  }
+  return about({ ok: true });
 }
 
 /* ---- from the update page (needs the key) ---- */
@@ -213,8 +267,10 @@ function niceTime(t) {
   return (((h + 11) % 12) + 1) + (m === '00' ? '' : ':' + m) + (h < 12 ? ' am' : ' pm');
 }
 
+// Returns false when there is no address to send to.
 function notify(en) {
-  if (!NOTIFY) return;
+  var to = alertTo();
+  if (!to) return false;
   var when = niceDate(en.date);
   if (en.time) when += ', ' + niceTime(en.time);
   if (en.hours && en.hours !== 'Not sure yet') when += ', ' + en.hours.toLowerCase();
@@ -235,10 +291,11 @@ function notify(en) {
   if (en.message) lines.push('', en.message);
   lines.push('', 'Reply on WhatsApp: https://wa.me/' + waNumber(en.phone));
   if (SITE && SITE.indexOf('__') !== 0) lines.push('All your requests: ' + SITE + 'admin/#/enquiries');
-  MailApp.sendEmail(NOTIFY, 'New booking request: ' + en.name + ', ' + niceDate(en.date), lines.join('\n'), {
+  MailApp.sendEmail(to, 'New booking request: ' + en.name + ', ' + niceDate(en.date), lines.join('\n'), {
     name: 'Stage Stories website',
     replyTo: en.email
   });
+  return true;
 }
 
 function reply(obj) {
