@@ -12,13 +12,15 @@
     "instagram": "culture.and.cuisine",
     "base": "Australia",
     "area": "Based in Australia and happy to travel",
-    "replyTime": "within 24 hours",
-    "formKey": ""
+    "replyTime": "within 24 hours"
   },
   "launch": {
     "pricesConfirmed": false,
     "copyReviewed": false,
     "listed": false
+  },
+  "enquiries": {
+    "endpoint": ""
   },
   "eventTypes": [
     "Wedding & sangeet",
@@ -453,6 +455,18 @@
       "2027-01-23",
       "2027-02-13",
       "2027-02-14"
+    ],
+    "partial": [
+      {
+        "date": "2027-01-09",
+        "from": "17:00",
+        "to": "22:00"
+      },
+      {
+        "date": "2027-01-30",
+        "from": "10:00",
+        "to": "13:00"
+      }
     ],
     "minNoticeDays": 3,
     "monthsAhead": 18,

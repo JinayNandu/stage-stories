@@ -29,6 +29,15 @@
   const fmtDate = (iso, opts) => parseDate(iso).toLocaleDateString('en-AU', opts || { day: 'numeric', month: 'long', year: 'numeric' });
   const fmtMonth = (iso) => parseDate(iso).toLocaleDateString('en-AU', { month: 'long', year: 'numeric' });
 
+  // Times of day, as the "HH:MM" a time field gives: "17:30" reads "5:30 pm".
+  const isTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
+  const mins = (t) => Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5));
+  const fmtTime = (t) => { const h = Number(t.slice(0, 2)); const m = t.slice(3, 5); return `${((h + 11) % 12) + 1}${m === '00' ? '' : `:${m}`} ${h < 12 ? 'am' : 'pm'}`; };
+  const listWords = (a) => (a.length < 2 ? a.join('') : `${a.slice(0, -1).join(', ')} and ${a[a.length - 1]}`);
+  // "How long do you need me?", with the minutes each answer is taken to mean
+  // when a start time is checked against hours that are already booked.
+  const LENGTHS = { 'Not sure yet': 180, 'About 2 hours': 120, 'About 3 hours': 180, 'About 4 hours': 240, '5 hours or more': 300 };
+
   /* ------------------------------------------------------------------ icons */
   const PATHS = {
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -512,24 +521,14 @@
 
   function book(c) {
     const ct = c.contact || {};
-    const direct = [];
-    if (digits(ct.whatsapp)) direct.push(`<a href="https://wa.me/${digits(ct.whatsapp)}" target="_blank" rel="noopener">${icon('whatsapp')}<span>WhatsApp me<small>Usually the quickest way to reach me</small></span></a>`);
-    if (ct.email) direct.push(`<a href="mailto:${esc(ct.email)}">${icon('mail')}<span>${esc(ct.email)}<small>I reply ${esc(ct.replyTime || 'soon')}</small></span></a>`);
-    if (ct.phone) direct.push(`<a href="tel:${esc(String(ct.phone).replace(/[^\d+]/g, ''))}">${icon('phone')}<span>${esc(ct.phone)}<small>Call or text</small></span></a>`);
-    if (ct.instagram) direct.push(`<a href="https://ig.me/m/${esc(ct.instagram)}" target="_blank" rel="noopener">${icon('instagram')}<span>Message me on Instagram<small>@${esc(ct.instagram)}</small></span></a>`);
     const opt = (list, sel) => list.map((o) => `<option${o === sel ? ' selected' : ''}>${esc(o)}</option>`).join('');
     return `
-    ${pageHero({ eyebrow: 'Book me', title: 'Check a date, start a *conversation*', lead: `Pick a date to see if I'm free, tell me about your event, and I'll reply ${ct.replyTime || 'soon'}. Nothing is locked in until we've spoken.` })}
+    ${pageHero({ eyebrow: 'Book me', title: 'Check a date, start a *conversation*', lead: `Pick a date to see if I'm free and tell me about your event. I'll message you on WhatsApp ${ct.replyTime || 'soon'} to take it from there. Nothing is locked in until we've spoken.` })}
     <section class="section-tight" style="padding-top:.5rem"><div class="wrap book-grid">
       <div class="book-side">
         <div class="panel" id="cal-panel">
           <div class="panel-title"><span class="n">1</span><h2>Pick your date</h2></div>
           <div id="cal"></div>
-        </div>
-        <div class="panel" id="direct-panel">
-          <h2 class="h3" style="margin-bottom:1rem">Rather just talk?</h2>
-          <div class="direct">${direct.join('')}</div>
-          ${ct.area ? `<p class="muted" style="margin-top:1rem;font-size:.92rem;display:flex;gap:.5rem;align-items:center">${icon('pin')}${esc(ct.area)}</p>` : ''}
         </div>
       </div>
       <div class="panel" id="enquiry">
@@ -537,18 +536,18 @@
         <form class="form" id="enquiry-form" novalidate>
           <div class="form-row">
             <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" required><span class="err">Please tell me your name.</span></div>
-            <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err">Please enter a valid email so I can reply.</span></div>
+            <div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 0412 345 678" required><span class="err">Please enter the number I can WhatsApp you on.</span></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="f-phone">Phone <span class="opt">(optional)</span></label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel"></div>
+            <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err">Please enter a valid email address.</span></div>
             <div class="field"><label for="f-type">Type of event</label><select id="f-type" name="type" required><option value="">Choose one</option>${opt(c.eventTypes || [])}</select><span class="err">Please choose the type of event.</span></div>
           </div>
           <div class="form-row">
             <div class="field"><label for="f-date">Event date</label><input id="f-date" name="date" type="date" required><span class="err">Please pick your date.</span></div>
-            <div class="field"><label for="f-time">Start time <span class="opt">(optional)</span></label><input id="f-time" name="time" type="time"></div>
+            <div class="field"><label for="f-time">Start time <span class="opt">(optional)</span></label><input id="f-time" name="time" type="time"><span class="err"></span></div>
           </div>
           <div class="form-row">
-            <div class="field"><label for="f-hours">How long do you need me?</label><select id="f-hours" name="hours">${opt(['Not sure yet', 'About 2 hours', 'About 3 hours', 'About 4 hours', '5 hours or more'])}</select></div>
+            <div class="field"><label for="f-hours">How long do you need me?</label><select id="f-hours" name="hours">${opt(Object.keys(LENGTHS))}</select></div>
             <div class="field"><label for="f-guests">Guests</label><select id="f-guests" name="guests">${opt(['Not sure yet', 'Under 50', '50 to 100', '100 to 200', '200 to 400', 'More than 400'])}</select></div>
           </div>
           <div class="field"><label for="f-venue">Venue or suburb <span class="opt">(optional)</span></label><input id="f-venue" name="venue" type="text" autocomplete="off" placeholder="Where is it happening?"></div>
@@ -556,10 +555,10 @@
             <div class="checks" role="group" aria-labelledby="l-langs">${LANGS.map((l) => `<label class="check"><input type="checkbox" name="langs" value="${l}"${l === 'English' ? ' checked' : ''}><span>${l}</span></label>`).join('')}
             <label class="check"><input type="checkbox" name="kids" value="yes"><span>${icon('balloon')}Kids will be there</span></label></div>
           </div>
-          <div class="field"><label for="f-msg">Anything else I should know? <span class="opt">(optional)</span></label><textarea id="f-msg" name="message" placeholder="The occasion, the vibe you want, who it's for..."></textarea></div>
-          <input class="hp" type="text" name="company" tabindex="-1" autocomplete="off" aria-hidden="true">
+          <div class="field"><label for="f-msg">Anything else I should know? <span class="opt">(optional)</span></label><textarea id="f-msg" name="message" maxlength="1200" placeholder="The occasion, the vibe you want, who it's for..."></textarea></div>
+          <input class="hp" type="text" name="b_note" tabindex="-1" autocomplete="off" aria-hidden="true">
           <div class="send-row" id="send-row"></div>
-          <p class="form-note">Your details are only used to reply to your enquiry.</p>
+          <p class="form-note">Your details go only to ${esc(c.brand.host)} and are only used to reply to your request.</p>
         </form>
       </div>
     </div></section>
@@ -703,7 +702,20 @@
   function wireBook(c) {
     const av = c.availability || {};
     const ct = c.contact || {};
+    const endpoint = String((c.enquiries || {}).endpoint || '');
     const booked = new Set(av.booked || []);
+    // Hours already taken on days that still have room, in minutes from
+    // midnight: { '2027-03-14': [{ from: 1020, to: 1320, label: '5 pm to 10 pm' }] }
+    const taken = {};
+    (av.partial || []).forEach((p) => {
+      if (!p || booked.has(p.date) || !isTime(p.from) || !isTime(p.to) || p.from === p.to) return;
+      const from = mins(p.from);
+      const to = mins(p.to) > from ? mins(p.to) : 1440; // an evening that runs past midnight
+      (taken[p.date] = taken[p.date] || []).push({ from, to, label: `${fmtTime(p.from)} to ${fmtTime(p.to)}` });
+    });
+    Object.keys(taken).forEach((d) => taken[d].sort((a, b) => a.from - b.from));
+    const takenText = (iso) => listWords(taken[iso].map((b) => b.label));
+
     const today = new Date(); today.setHours(0, 0, 0, 0);
     const todayIso = isoOf(today);
     const minDate = new Date(today); minDate.setDate(minDate.getDate() + (av.minNoticeDays ?? 2));
@@ -723,14 +735,15 @@
       if (d < today) return 'past';
       if (booked.has(iso)) return 'booked';
       if (d < minDate) return 'soon';
-      return 'free';
+      return taken[iso] ? 'part' : 'free';
     };
     const status = () => {
       if (!sel) return `<div class="cal-status">${icon('calendar')}<span>Tap a highlighted date to see if I'm free. Weekends go first, so the earlier the better.</span></div>`;
       const st = stateOf(sel);
       if (st === 'free') return `<div class="cal-status is-good">${icon('check')}<span><strong>${long(sel)}</strong> looks free. Send your details and I'll confirm it with you.</span></div>`;
-      if (st === 'booked') return `<div class="cal-status is-bad">${icon('calendar')}<span><strong>${long(sel)}</strong> is already booked. Try another date, or tell me your second choice in the message.</span></div>`;
-      if (st === 'soon') return `<div class="cal-status is-bad">${icon('clock')}<span><strong>${long(sel)}</strong> is very soon. Send the enquiry anyway and message me directly so I see it quickly.</span></div>`;
+      if (st === 'part') return `<div class="cal-status is-part">${icon('clock')}<span><strong>${long(sel)}</strong> is partly booked: ${takenText(sel)} ${taken[sel].length > 1 ? 'are' : 'is'} taken. If your event is at another time, send your details.</span></div>`;
+      if (st === 'booked') return `<div class="cal-status is-bad">${icon('calendar')}<span><strong>${long(sel)}</strong> is already booked. Please try another date.</span></div>`;
+      if (st === 'soon') return `<div class="cal-status is-bad">${icon('clock')}<span><strong>${long(sel)}</strong> is very soon. Send your details anyway and I'll tell you if I can make it.</span></div>`;
       return `<div class="cal-status is-bad">${icon('calendar')}<span>That date has already passed. Pick one that is still to come.</span></div>`;
     };
 
@@ -745,8 +758,10 @@
         const iso = isoOf(date);
         const st = stateOf(iso);
         const wk = date.getDay() === 0 || date.getDay() === 6;
-        const words = { past: 'in the past', booked: 'booked', soon: 'too soon to book here', free: 'available' }[st];
-        cells += `<button type="button" class="cal-day is-${st}${wk ? ' is-weekend' : ''}${iso === todayIso ? ' is-today' : ''}${iso === sel ? ' is-selected' : ''}" data-date="${iso}"${st === 'free' ? '' : ' disabled'} aria-pressed="${iso === sel}" aria-label="${long(iso)}, ${words}">${d}</button>`;
+        const words = st === 'part' ? `partly booked, ${takenText(iso)} taken`
+          : { past: 'in the past', booked: 'booked', soon: 'too soon to book here', free: 'available' }[st];
+        const open = st === 'free' || st === 'part';
+        cells += `<button type="button" class="cal-day is-${st}${wk ? ' is-weekend' : ''}${iso === todayIso ? ' is-today' : ''}${iso === sel ? ' is-selected' : ''}" data-date="${iso}"${open ? '' : ' disabled'} aria-pressed="${iso === sel}" aria-label="${long(iso)}, ${words}">${d}</button>`;
       }
       cal.innerHTML = `
         <div class="cal-head">
@@ -755,10 +770,11 @@
           <button class="cal-nav" type="button" data-nav="1" aria-label="Next month"${view >= lastMonth ? ' disabled' : ''}>${icon('right')}</button>
         </div>
         <div class="cal-grid">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map((d) => `<div class="cal-dow">${d}</div>`).join('')}${cells}</div>
-        <div class="cal-legend"><span><i class="k-free"></i>Available</span><span><i class="k-booked"></i>Booked</span><span><i class="k-sel"></i>Your date</span></div>
+        <div class="cal-legend"><span><i class="k-free"></i>Available</span>${Object.keys(taken).length ? '<span><i class="k-part"></i>Partly booked</span>' : ''}<span><i class="k-booked"></i>Booked</span><span><i class="k-sel"></i>Your date</span></div>
         ${status()}`;
     };
 
+    const clearError = (name) => form.elements[name].closest('.field').classList.remove('has-error');
     const choose = (iso, fromInput) => {
       sel = iso || '';
       if (sel) {
@@ -767,7 +783,8 @@
         if (target >= firstMonth && target <= lastMonth) view = target;
       }
       if (!fromInput) dateInput.value = sel;
-      $('.field', dateInput.closest('.form-row'))?.classList.remove('has-error');
+      clearError('date');
+      clearError('time');
       draw();
     };
 
@@ -781,28 +798,26 @@
       }
     });
     dateInput.addEventListener('change', () => choose(dateInput.value, true));
+    form.elements.hours.addEventListener('change', () => clearError('time'));
 
     // carry over ?type= and ?date= from other pages
     const q = new URLSearchParams(location.search);
     if (q.get('type')) [...form.elements.type.options].forEach((o) => { if (o.value === q.get('type')) o.selected = true; });
     if (/^\d{4}-\d{2}-\d{2}$/.test(q.get('date') || '')) choose(q.get('date')); else draw();
 
-    /* ----- sending ----- */
-    const wa = digits(ct.whatsapp);
+    /* ----- sending -----
+       The request goes to the owner's private inbox (its address is in
+       content/site.json). She reads it on her update page and replies on
+       WhatsApp herself; nothing here opens a chat or an email app. */
     const row = $('#send-row');
-    const channels = [];
-    if (ct.formKey) channels.push({ id: 'form', label: 'Send my enquiry', cls: 'btn-primary', ic: 'arrow' });
-    if (wa) channels.push({ id: 'whatsapp', label: 'Send on WhatsApp', cls: ct.formKey ? 'btn-ghost' : 'btn-wa', ic: 'whatsapp' });
-    if (ct.email && !ct.formKey) channels.push({ id: 'email', label: 'Send by email', cls: wa ? 'btn-ghost' : 'btn-primary', ic: 'mail' });
-    if (!channels.length && ct.instagram) channels.push({ id: 'instagram', label: 'Copy and message me on Instagram', cls: 'btn-primary', ic: 'instagram' });
-    row.innerHTML = channels.length
-      ? channels.map((ch) => `<button class="btn ${ch.cls} btn-block" type="submit" data-channel="${ch.id}">${icon(ch.ic)}${esc(ch.label)}</button>`).join('')
-      : '<p class="notice warn">Online enquiries are being set up. Please check back shortly.</p>';
+    row.innerHTML = endpoint
+      ? `<button class="btn btn-primary btn-block" type="submit">Send my request${icon('arrow', 'ic-arrow')}</button>`
+      : '<p class="notice warn">Online requests are being switched on. Please check back shortly.</p>';
 
     const data = () => {
       const f = form.elements;
       return {
-        name: f.name.value.trim(), email: f.email.value.trim(), phone: f.phone.value.trim(),
+        name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
         type: f.type.value, date: f.date.value, time: f.time.value, hours: f.hours.value,
         guests: f.guests.value, venue: f.venue.value.trim(),
         langs: $$('input[name="langs"]:checked', form).map((x) => x.value),
@@ -811,104 +826,103 @@
     };
     const validate = (d) => {
       const bad = [];
-      const mark = (name, ok) => { const fld = form.elements[name].closest('.field'); fld.classList.toggle('has-error', !ok); if (!ok) bad.push(form.elements[name]); };
+      const mark = (name, ok, msg) => {
+        const el = form.elements[name];
+        const fld = el.closest('.field');
+        fld.classList.toggle('has-error', !ok);
+        if (!ok) { if (msg) $('.err', fld).textContent = msg; bad.push(el); }
+      };
+      const phone = digits(d.phone);
       mark('name', d.name.length > 1);
+      mark('phone', phone.length >= 8 && phone.length <= 15);
       mark('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email));
       mark('type', !!d.type);
-      mark('date', /^\d{4}-\d{2}-\d{2}$/.test(d.date) && parseDate(d.date) >= today);
+      const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(d.date) && parseDate(d.date) >= today;
+      mark('date', dateOk && !booked.has(d.date), dateOk ? 'That date is already booked. Please pick another.' : 'Please pick your date.');
+      // On a day with some hours taken, the start time has to be known and has to fit.
+      const blocks = dateOk ? taken[d.date] : null;
+      let clash = '';
+      if (d.time && !isTime(d.time)) clash = 'Please enter the time like 17:30.';
+      else if (blocks && !d.time) clash = 'This date is partly booked, so I need your start time to check it fits.';
+      else if (blocks) {
+        const from = mins(d.time);
+        const to = from + (LENGTHS[d.hours] || 180);
+        const hit = blocks.find((b) => from < b.to && to > b.from);
+        if (hit) clash = `I'm already booked ${hit.label} that day. Please try another time or date.`;
+      }
+      mark('time', !clash, clash);
       if (bad.length) bad[0].focus();
       return !bad.length;
     };
-    const compose = (d) => {
-      const t = d.time ? new Date(`2000-01-01T${d.time}`).toLocaleTimeString('en-AU', { hour: 'numeric', minute: '2-digit' }) : '';
+    const recap = (d) => {
       const lines = [
-        `Hi ${c.brand.host}! I'd love to check your availability.`, '',
         `Event: ${d.type}`,
-        `Date: ${fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}${booked.has(d.date) ? ' (shown as booked, so alternatives welcome)' : ''}`,
+        `Date: ${fmtDate(d.date, { weekday: 'short', day: 'numeric', month: 'long', year: 'numeric' })}`,
       ];
-      if (t || d.hours !== 'Not sure yet') lines.push(`Time: ${[t, d.hours !== 'Not sure yet' ? d.hours.toLowerCase() : ''].filter(Boolean).join(', ')}`);
+      const length = d.hours !== 'Not sure yet' ? d.hours.toLowerCase() : '';
+      if (d.time || length) lines.push(`Time: ${[d.time ? fmtTime(d.time) : '', length].filter(Boolean).join(', ')}`);
       if (d.venue) lines.push(`Where: ${d.venue}`);
       if (d.guests !== 'Not sure yet') lines.push(`Guests: ${d.guests}`);
       if (d.langs.length) lines.push(`Languages: ${d.langs.join(', ')}`);
-      if (d.kids) lines.push('Kids attending: yes');
+      if (d.kids) lines.push('Kids will be there');
       if (d.message) lines.push('', d.message);
-      lines.push('', `${d.name}`, [d.email, d.phone].filter(Boolean).join(' · '));
+      lines.push('', `WhatsApp: ${d.phone}`, `Email: ${d.email}`);
       return lines.join('\n');
     };
 
     const panel = $('#enquiry');
-    const done = (title, text, body, extra = '') => {
+    const done = (d) => {
       panel.innerHTML = `<div class="sent" tabindex="-1">
         <div class="tick">${icon('check')}</div>
-        <h2>${esc(title)}</h2><p class="lead" style="margin-inline:auto">${esc(text)}</p>
-        <pre>${esc(body)}</pre>
-        <div class="actions" style="justify-content:center">${extra}<button class="btn btn-ghost btn-sm" type="button" data-copy>${icon('copy')}Copy this text</button><a class="btn btn-ghost btn-sm" href="${esc(url('book'))}">Start again</a></div>
+        <h2>Request sent</h2><p class="lead" style="margin-inline:auto">Thank you, ${esc(d.name.split(/\s+/)[0])}. Your request is with me, and I'll message you on WhatsApp ${esc(ct.replyTime || 'soon')}.</p>
+        <pre>${esc(recap(d))}</pre>
+        <div class="actions" style="justify-content:center"><a class="btn btn-ghost btn-sm" href="${esc(url('book'))}">Send another request</a><a class="btn btn-ghost btn-sm" href="${esc(ROOT)}">Back to the home page</a></div>
       </div>`;
-      $('[data-copy]', panel).addEventListener('click', async (e) => { await copy(body); e.currentTarget.lastChild.textContent = 'Copied'; });
       $('.sent', panel).focus({ preventScroll: true });
       panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-    const copy = async (text) => { try { await navigator.clipboard.writeText(text); return true; } catch { return false; } };
 
+    const SEND_ERRORS = {
+      busy: 'A lot of requests have come in over the last hour. Please try again a little later.',
+      invalid: "Something in the form wasn't accepted. Please check your name, number, email and date, then try again.",
+    };
+    let sending = false;
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
+      if (sending || !endpoint) return;
       const d = data();
       if (!validate(d)) return;
-      if (form.elements.company.value) return; // a bot filled the hidden field
-      const channel = (e.submitter && e.submitter.dataset.channel) || (channels[0] && channels[0].id);
-      const text = compose(d);
-      const subject = `Enquiry: ${d.type}, ${fmtDate(d.date, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-      const reply = ct.replyTime || 'soon';
-      const waLink = wa ? `https://wa.me/${wa}?text=${encodeURIComponent(text)}` : '';
-
-      if (channel === 'whatsapp') {
-        window.open(waLink, '_blank', 'noopener');
-        return done('One more tap', `WhatsApp has opened with your enquiry written out. Press send there and I'll reply ${reply}.`, text,
-          `<a class="btn btn-wa btn-sm" href="${esc(waLink)}" target="_blank" rel="noopener">${icon('whatsapp')}Open WhatsApp again</a>`);
-      }
-      if (channel === 'email') {
-        const mail = `mailto:${ct.email}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(text)}`;
-        location.href = mail;
-        return done('One more tap', `Your email app has opened with your enquiry written out. Press send there and I'll reply ${reply}.`, text,
-          `<a class="btn btn-primary btn-sm" href="${esc(mail)}">${icon('mail')}Open email again</a>`);
-      }
-      if (channel === 'instagram') {
-        // Start the copy and open the tab in the same breath: both need the
-        // tap that triggered them, and the copy needs this page still in front.
-        const copying = copy(text);
-        const ig = `https://ig.me/m/${ct.instagram}`;
-        window.open(ig, '_blank', 'noopener');
-        const ok = await copying;
-        return done(ok ? 'Copied. Now paste it to me' : 'Almost there', `Instagram has opened. ${ok ? 'Paste' : 'Copy the text below and paste'} your enquiry into a message and I'll reply ${reply}.`, text,
-          `<a class="btn btn-primary btn-sm" href="${esc(ig)}" target="_blank" rel="noopener">${icon('instagram')}Open Instagram again</a>`);
-      }
-      if (channel === 'form') {
-        const b = e.submitter || $('[data-channel="form"]', form);
-        const label = b.innerHTML;
-        b.disabled = true; b.textContent = 'Sending…';
-        try {
-          const res = await fetch('https://api.web3forms.com/submit', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-            body: JSON.stringify({
-              access_key: ct.formKey, subject, from_name: `${c.brand.name} website`,
-              name: d.name, email: d.email, phone: d.phone || 'Not given',
-              event_type: d.type, event_date: d.date, start_time: d.time || 'Not given', duration: d.hours,
-              guests: d.guests, venue: d.venue || 'Not given', languages: d.langs.join(', ') || 'Not given',
-              kids: d.kids ? 'Yes' : 'No', message: text,
-            }),
-          });
-          const out = await res.json().catch(() => ({}));
-          if (!res.ok || !out.success) throw new Error('send failed');
-          done('Thank you!', `Your enquiry is with me and I'll reply ${reply}. Here's a copy of what you sent.`, text,
-            waLink ? `<a class="btn btn-wa btn-sm" href="${esc(waLink)}" target="_blank" rel="noopener">${icon('whatsapp')}Send on WhatsApp too</a>` : '');
-        } catch {
-          b.disabled = false; b.innerHTML = label;
-          let note = $('.notice.bad', row);
-          if (!note) { note = document.createElement('p'); note.className = 'notice bad'; row.appendChild(note); }
-          note.textContent = `Sorry, that didn't send. ${wa || ct.email ? 'Please try the other button, or try again in a minute.' : 'Please try again in a minute.'}`;
-          if (ct.email && !$('[data-channel="email"]', row)) row.insertAdjacentHTML('beforeend', `<button class="btn btn-ghost btn-block" type="submit" data-channel="email">${icon('mail')}Send by email instead</button>`);
-        }
+      const b = $('button[type="submit"]', form);
+      const label = b.innerHTML;
+      $('.notice.bad', row)?.remove();
+      sending = true;
+      b.disabled = true;
+      b.textContent = 'Sending…';
+      const stop = new AbortController();
+      const timer = setTimeout(() => stop.abort(), 30000);
+      try {
+        const res = await fetch(endpoint, {
+          method: 'POST',
+          // Sent as plain text on purpose: that keeps it a "simple" request,
+          // and the inbox cannot answer the preflight a JSON type would cause.
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify({ action: 'submit', enquiry: d, hp: form.elements.b_note.value }),
+          signal: stop.signal,
+        });
+        const out = await res.json();
+        if (!out || !out.ok) throw new Error((out && out.error) || 'failed');
+        done(d);
+      } catch (err) {
+        b.disabled = false;
+        b.innerHTML = label;
+        const p = document.createElement('p');
+        p.className = 'notice bad';
+        p.setAttribute('role', 'alert');
+        p.textContent = SEND_ERRORS[err && err.message] || "Sorry, that didn't send. Please check your connection and try again in a minute.";
+        row.appendChild(p);
+      } finally {
+        clearTimeout(timer);
+        sending = false;
       }
     });
     form.addEventListener('input', (e) => e.target.closest('.field')?.classList.remove('has-error'));

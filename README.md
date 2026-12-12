@@ -28,10 +28,10 @@ because it reads `content/site.json`; opening the files directly will not work.
 
 ## The update page
 
-Open `/admin/`. It has big buttons for the everyday jobs (add an event, add
-photos, add a video, add a testimonial, mark dates as booked) and forms for
-everything else: services and prices, the words and photos on each page, the
-FAQ, contact details.
+Open `/admin/`. It has big buttons for the everyday jobs (read booking
+requests, add an event, add photos, add a video, add a testimonial, mark dates
+or hours as booked) and forms for everything else: services and prices, the
+words and photos on each page, the FAQ, contact details.
 
 - **On the preview server** it runs in test mode and writes straight to the
   files in this folder. Nothing is published. Use it freely.
@@ -85,17 +85,37 @@ Google*. It is the last item on the "Before you share your site" list.
 - `admin/config.js` already names the repository, which is what the update page
   uses once the address no longer ends in `github.io`.
 
-## How enquiries reach Juhi
+## How booking requests reach Juhi
 
-The Book me page shows a calendar (booked dates are set on the update page)
-and an enquiry form. Where the form sends depends on what is filled in under
-*Contact details & settings*:
+The Book me page shows her calendar and a form that asks for the visitor's
+WhatsApp number, email and event details. Sending it does not open WhatsApp,
+email or Instagram on the visitor's side. The request is posted to Juhi's
+**enquiry inbox**, and she replies on WhatsApp herself.
 
-- **WhatsApp number**: the enquiry opens in WhatsApp, written out, ready to send.
-- **Email**: the same, in the visitor's email app.
-- **Enquiry form key** (optional, from web3forms.com, free): the form emails
-  her directly and the visitor never leaves the page.
-- With none of those, visitors are pointed to Instagram messages.
+- **The inbox** is a small program in her own Google account (its code is
+  `admin/inbox.gs.txt`). Requests are kept there and not in this repository,
+  because these files are public and a request holds someone's name, number
+  and email. It also emails her when a new one arrives.
+- **Enquiries**, on the update page, lists them as New, Booked and Closed.
+  Each has a WhatsApp button that opens a chat with that person.
+- **Confirm booking** blocks the public calendar: the whole day, or only the
+  hours she chooses, so someone else can still ask for a different time that
+  day. Cancelling a booking frees the time again.
+- **Setting it up** is a one-time job with on-screen steps: update page >
+  Enquiries > Set up the inbox. Until then the form says requests are being
+  switched on, and cannot send.
+- The inbox's address is in `content/site.json` (`enquiries.endpoint`). The
+  key that opens it stays on each device and travels in the sign-in link, so
+  after setting up, send Juhi a fresh link (*Contact details & settings > Use
+  another device*).
+- If `admin/inbox.gs.txt` changes, copy the code again from the set-up screen,
+  paste it over the old code in the Google project, and publish it with
+  Deploy > Manage deployments > edit > New version, so the address stays the
+  same.
+
+In `content/site.json`, `availability.booked` lists the days that are fully
+booked and `availability.partial` lists the hours taken on days that still
+have room. Both are also editable under *My calendar*.
 
 ## Changing the design or the page code
 

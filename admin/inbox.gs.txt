@@ -1,0 +1,246 @@
+/**
+ * Stage Stories: enquiry inbox
+ *
+ * This small program belongs to you and runs in your own Google account.
+ * It does three things:
+ *   1. takes each request sent from the Book me page of your website,
+ *   2. keeps it privately, in this project's own storage,
+ *   3. emails you so you know it has arrived.
+ * Your update page reads the requests from here using the key below, so
+ * keep this code to yourself.
+ *
+ * If you ever paste a newer copy of this code, publish it with
+ *   Deploy > Manage deployments > the pencil > Version: New version > Deploy
+ * so that its web address stays the same.
+ */
+var KEY = '__KEY__';        // what your update page uses to read the requests
+var NOTIFY = '__EMAIL__';   // where the "new request" email goes ('' for none)
+var SITE = '__SITE__';      // your website's address
+var KEEP = 300;             // how many requests are kept; the oldest closed ones go first
+var KEEP_CHARS = 160000;    // and how much text they may add up to
+var PER_HOUR = 40;          // new requests accepted in any one hour
+
+function doGet() {
+  return reply({ ok: true, about: 'Stage Stories enquiry inbox. It is running.' });
+}
+
+function doPost(e) {
+  var req;
+  try {
+    req = JSON.parse(e.postData.contents);
+  } catch (err) {
+    return reply({ ok: false, error: 'request' });
+  }
+  try {
+    if (req.action === 'submit') return reply(submit(req));
+    if (KEY.length < 20 || KEY.indexOf('__') === 0 || req.key !== KEY) return reply({ ok: false, error: 'key' });
+    if (req.action === 'ping') return reply({ ok: true, version: 1, total: all().length });
+    if (req.action === 'list') return reply({ ok: true, items: all() });
+    if (req.action === 'update') return reply(update(req));
+    if (req.action === 'remove') return reply(remove(req));
+    return reply({ ok: false, error: 'action' });
+  } catch (err) {
+    return reply({ ok: false, error: 'server', detail: String(err && err.message ? err.message : err) });
+  }
+}
+
+/* ---- a new request from the website (anyone can send one) ---- */
+function submit(req) {
+  if (req.hp) return { ok: true };                       // a robot filled the hidden box: say yes, keep nothing
+  var en = clean(req.enquiry || {});
+  if (!en) return { ok: false, error: 'invalid' };
+
+  var cache = CacheService.getScriptCache();
+  var twice = 'd_' + en.phone.replace(/\D/g, '') + '_' + en.date;
+  if (cache.get(twice)) return { ok: true };             // the same request sent twice in a row
+  var count = Number(cache.get('count') || 0);
+  if (count >= PER_HOUR) return { ok: false, error: 'busy' };
+  cache.put('count', String(count + 1), 3600);
+  cache.put(twice, '1', 600);
+
+  en.id = 'q' + Utilities.getUuid().replace(/-/g, '').slice(0, 12);
+  en.received = new Date().toISOString();
+  en.status = 'new';
+
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    store().setProperty('e_' + en.id, JSON.stringify(en));
+    trim();
+  } finally {
+    lock.releaseLock();
+  }
+  try { notify(en); } catch (err) { /* the request is safely stored even if the email fails */ }
+  return { ok: true };
+}
+
+/* ---- from the update page (needs the key) ---- */
+function update(req) {
+  var id = idOf(req.id);
+  if (!id) return { ok: false, error: 'gone' };
+  var lock = LockService.getScriptLock();
+  lock.waitLock(20000);
+  try {
+    var raw = store().getProperty('e_' + id);
+    if (!raw) return { ok: false, error: 'gone' };
+    var en = JSON.parse(raw);
+    var p = req.patch || {};
+    if (p.status === 'new' || p.status === 'confirmed' || p.status === 'closed') en.status = p.status;
+    if (p.booking === null) {
+      delete en.booking;
+    } else if (p.booking) {
+      en.booking = {
+        date: text(p.booking.date, 10),
+        allDay: p.booking.allDay === true,
+        from: text(p.booking.from, 5),
+        to: text(p.booking.to, 5)
+      };
+    }
+    en.updated = new Date().toISOString();
+    store().setProperty('e_' + id, JSON.stringify(en));
+    return { ok: true, item: en };
+  } finally {
+    lock.releaseLock();
+  }
+}
+
+function remove(req) {
+  var id = idOf(req.id);
+  if (id) store().deleteProperty('e_' + id);
+  return { ok: true };
+}
+
+/* ---- storage ---- */
+function store() {
+  return PropertiesService.getScriptProperties();
+}
+
+// Every request, newest first.
+function all() {
+  var props = store().getProperties();
+  var items = [];
+  for (var k in props) {
+    if (k.indexOf('e_') !== 0) continue;
+    try {
+      var en = JSON.parse(props[k]);
+      if (en && en.id) items.push(en);
+    } catch (err) { /* skip anything unreadable */ }
+  }
+  items.sort(function (a, b) {
+    return a.received < b.received ? 1 : a.received > b.received ? -1 : 0;
+  });
+  return items;
+}
+
+// Google gives this storage a fixed amount of room. When it fills up, the
+// oldest closed requests are dropped first, then the oldest of the rest.
+function trim() {
+  var items = all();
+  var chars = 0;
+  for (var i = 0; i < items.length; i++) chars += JSON.stringify(items[i]).length;
+  if (items.length <= KEEP && chars <= KEEP_CHARS) return;
+  var oldest = items.slice().reverse();
+  var order = oldest.filter(function (x) { return x.status === 'closed'; })
+    .concat(oldest.filter(function (x) { return x.status !== 'closed'; }));
+  var left = items.length;
+  for (var j = 0; j < order.length - 1 && (left > KEEP || chars > KEEP_CHARS); j++) {
+    store().deleteProperty('e_' + order[j].id);
+    chars -= JSON.stringify(order[j]).length;
+    left--;
+  }
+}
+
+/* ---- checking what was sent ---- */
+function text(v, max) {
+  return String(v === null || v === undefined ? '' : v).replace(/\s+/g, ' ').trim().slice(0, max);
+}
+
+function idOf(v) {
+  var id = String(v || '');
+  return /^q[0-9a-f]{12}$/.test(id) ? id : '';
+}
+
+function clean(q) {
+  var langs = [];
+  if (Object.prototype.toString.call(q.langs) === '[object Array]') {
+    for (var i = 0; i < q.langs.length && langs.length < 6; i++) {
+      var l = text(q.langs[i], 20);
+      if (l) langs.push(l);
+    }
+  }
+  var en = {
+    name: text(q.name, 80),
+    phone: text(q.phone, 30),
+    email: text(q.email, 120),
+    type: text(q.type, 60),
+    date: text(q.date, 10),
+    time: text(q.time, 5),
+    hours: text(q.hours, 30),
+    guests: text(q.guests, 30),
+    venue: text(q.venue, 140),
+    langs: langs,
+    kids: q.kids === true,
+    message: String(q.message === null || q.message === undefined ? '' : q.message).replace(/\r/g, '').trim().slice(0, 1200)
+  };
+  var digits = en.phone.replace(/\D/g, '');
+  if (en.name.length < 2) return null;
+  if (digits.length < 8 || digits.length > 15) return null;
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(en.email)) return null;
+  if (!en.type) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(en.date)) return null;
+  if (en.time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(en.time)) return null;
+  return en;
+}
+
+/* ---- the email to you ---- */
+function waNumber(phone) {
+  var d = String(phone).replace(/\D/g, '');
+  if (/^0[2-478]\d{8}$/.test(d)) return '61' + d.slice(1);   // an Australian number written the local way
+  if (/^4\d{8}$/.test(d)) return '61' + d;                   // ...or without its leading 0
+  if (d.indexOf('00') === 0) return d.slice(2);
+  return d;
+}
+
+function niceDate(iso) {
+  var p = String(iso).split('-');
+  var d = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]), 12);
+  return Utilities.formatDate(d, Session.getScriptTimeZone(), 'EEE d MMM yyyy');
+}
+
+function niceTime(t) {
+  var h = Number(t.slice(0, 2));
+  var m = t.slice(3, 5);
+  return (((h + 11) % 12) + 1) + (m === '00' ? '' : ':' + m) + (h < 12 ? ' am' : ' pm');
+}
+
+function notify(en) {
+  if (!NOTIFY) return;
+  var when = niceDate(en.date);
+  if (en.time) when += ', ' + niceTime(en.time);
+  if (en.hours && en.hours !== 'Not sure yet') when += ', ' + en.hours.toLowerCase();
+  var lines = [
+    'New booking request from your website.',
+    '',
+    en.name,
+    'WhatsApp: ' + en.phone,
+    'Email: ' + en.email,
+    '',
+    en.type,
+    when
+  ];
+  if (en.guests && en.guests !== 'Not sure yet') lines.push('Guests: ' + en.guests);
+  if (en.venue) lines.push('Where: ' + en.venue);
+  if (en.langs.length) lines.push('Languages: ' + en.langs.join(', '));
+  if (en.kids) lines.push('Kids will be there');
+  if (en.message) lines.push('', en.message);
+  lines.push('', 'Reply on WhatsApp: https://wa.me/' + waNumber(en.phone));
+  if (SITE && SITE.indexOf('__') !== 0) lines.push('All your requests: ' + SITE + 'admin/#/enquiries');
+  MailApp.sendEmail(NOTIFY, 'New booking request: ' + en.name + ', ' + niceDate(en.date), lines.join('\n'), {
+    name: 'Stage Stories website',
+    replyTo: en.email
+  });
+}
+
+function reply(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}

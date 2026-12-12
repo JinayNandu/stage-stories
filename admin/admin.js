@@ -10,6 +10,13 @@
      - on this computer's preview server (tools/serve.pl), it is written
        straight to the files on disk, so everything can be tried safely.
 
+   Requests sent from the Book me page are the one thing NOT kept with the
+   site, because the site's files are public and a request holds someone's
+   name, number and email. They go to a small private inbox in the owner's
+   own Google account (admin/inbox.gs.txt is its code); this page reads them
+   from there and, when a booking is confirmed, blocks the day or the hours
+   on the public calendar in content/site.json.
+
    No third-party scripts are loaded here: the access key lives in this
    browser's storage, so nothing else should be running on the page. */
 (() => {
@@ -17,9 +24,10 @@
 
   const ROOT = new URL('../', document.currentScript.src).href; // the site root
   const KEY = 'stagestories.admin.key';
+  const INBOX = 'stagestories.admin.inbox'; // the key to the enquiry inbox, on this device only
   const LANGS = ['English', 'Hindi', 'Gujarati'];
   const app = document.getElementById('app');
-  const S = { store: null, content: null, dirty: false, route: '', fresh: new Map(), wired: false };
+  const S = { store: null, content: null, dirty: false, route: '', fresh: new Map(), wired: false, enq: { items: null, at: 0 } };
 
   /* ---------------------------------------------------------------- helpers */
   function h(tag, attrs, ...kids) {
@@ -60,6 +68,10 @@
     lock: '<rect x="5" y="10.500" width="14" height="9.500" rx="2.500"/><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500"/>',
     alert: '<path d="M12 4l9 15.500H3z"/><path d="M12 10v4.500M12 17v.5"/>',
     copy: '<rect x="8.500" y="8.500" width="12" height="12" rx="2.500"/><path d="M15.500 8.500V6A2.500 2.500 0 0 0 13 3.500H6A2.500 2.500 0 0 0 3.500 6v7A2.500 2.500 0 0 0 6 15.500h2.500"/>',
+    mail: '<rect x="3" y="5" width="18" height="14" rx="3"/><path d="M4 7.500l8 6 8-6"/>',
+    whatsapp: '<path d="M3.500 20.500l1.300-4.600a8.500 8.500 0 1 1 3.400 3.300l-4.700 1.300z"/><path d="M9 8.500c0 3.500 3 6.500 6.500 6.500l1-1.800-2-1-.8.9c-1.200-.5-2.200-1.500-2.700-2.700l.9-.8-1-2L9 8.500z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.500 2"/>',
+    inbox: '<path d="M3.500 13.500l2.300-7.200A2 2 0 0 1 7.700 5h8.600a2 2 0 0 1 1.900 1.300l2.300 7.200v4a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.500 13.500H8l1.200 2.500h5.600l1.200-2.500h4.500"/>',
   };
   const icon = (name) => {
     const t = document.createElement('template');
@@ -75,6 +87,32 @@
   const uid = (p) => `${p}-${rand()}`;
   const slugify = (s) => String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 40);
   const plural = (n, one, many) => `${n} ${n === 1 ? one : many}`;
+  const isDay = (iso) => /^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''));
+  const fmtDay = (iso) => parseDate(iso).toLocaleDateString('en-AU', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
+  // Times of day, as the "HH:MM" a time field gives: "17:30" reads "5:30 pm".
+  const isTime = (t) => /^([01]\d|2[0-3]):[0-5]\d$/.test(String(t || ''));
+  const fmtTime = (t) => { const hr = Number(t.slice(0, 2)); const m = t.slice(3, 5); return `${((hr + 11) % 12) + 1}${m === '00' ? '' : `:${m}`} ${hr < 12 ? 'am' : 'pm'}`; };
+  const fmtHours = (b) => `${fmtTime(b.from)} to ${fmtTime(b.to)}`;
+  // A time some minutes later, wrapping past midnight (an evening can end at 1 am).
+  const addMins = (t, n) => { const total = (Number(t.slice(0, 2)) * 60 + Number(t.slice(3, 5)) + n) % 1440; return `${String(Math.floor(total / 60)).padStart(2, '0')}:${String(total % 60).padStart(2, '0')}`; };
+  // A phone number as WhatsApp wants it: digits only, starting with the country code.
+  const waNumber = (phone) => {
+    let d = String(phone || '').replace(/\D/g, '');
+    if (/^0[2-478]\d{8}$/.test(d)) d = `61${d.slice(1)}`;   // an Australian number typed the local way
+    else if (/^4\d{8}$/.test(d)) d = `61${d}`;              // ...or without its leading 0
+    else if (d.startsWith('00')) d = d.slice(2);
+    return d;
+  };
+  const ago = (iso) => {
+    const s = Math.max(0, (Date.now() - new Date(iso).getTime()) / 1000);
+    if (!(s >= 0)) return '';
+    if (s < 90) return 'just now';
+    if (s < 3600) return `${Math.round(s / 60)} minutes ago`;
+    if (s < 86400) return `${plural(Math.round(s / 3600), 'hour', 'hours')} ago`;
+    if (s < 86400 * 14) return `${plural(Math.round(s / 86400), 'day', 'days')} ago`;
+    return `on ${new Date(iso).toLocaleDateString('en-AU', { day: 'numeric', month: 'short', year: 'numeric' })}`;
+  };
+  const newKey = () => [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, '0')).join('');
   const mediaUrl = (p) => S.fresh.get(p) || (/^(?:https?:|blob:|data:)/.test(p) ? p : ROOT + p);
   const markDirty = () => { S.dirty = true; };
   let seq = 0;
@@ -241,7 +279,7 @@
     return c.owner && c.repo ? c : null;
   }
 
-  async function commit({ message, mutate, files = [], removed = [] }) {
+  async function commit({ message, mutate, files = [], removed = [], quiet = false }) {
     const deletes = [];
     for (const m of removed) for (const p of [m.src, m.thumb]) if (p && p.startsWith('media/uploads/')) deletes.push(p);
     busy(true, 'Saving…');
@@ -249,7 +287,7 @@
       S.content = await S.store.save({ message: String(message).slice(0, 72), mutate, files, deletes, progress: (t) => busy(true, t) });
       for (const f of files) S.fresh.set(f.path, URL.createObjectURL(f.blob));
       S.dirty = false;
-      toast(S.store.live ? 'Saved. Your site will show it in about a minute.' : 'Saved on this computer.');
+      if (!quiet) toast(S.store.live ? 'Saved. Your site will show it in about a minute.' : 'Saved on this computer.');
       return true;
     } catch (e) {
       toast(e instanceof Fail ? e.message : 'Something went wrong. Nothing was changed.', 'bad');
@@ -713,22 +751,20 @@
     write(c, v) {
       const { eventTypes, minNoticeDays, listed, ...contact } = v;
       (c.launch ||= {}).listed = !!listed;
-      let wa = String(contact.whatsapp || '').replace(/\D/g, '');
-      if (/^0[2-478]\d{8}$/.test(wa)) wa = `61${wa.slice(1)}`; // an Australian number typed the local way
-      contact.whatsapp = wa;
+      contact.whatsapp = waNumber(contact.whatsapp);
+      delete contact.formKey; // from an earlier version of the Book me form
       contact.instagram = String(contact.instagram || '').replace(/^@/, '').replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/\/.*$/, '');
       c.contact = contact;
       c.eventTypes = eventTypes;
       (c.availability ||= {}).minNoticeDays = Math.max(0, Math.min(60, minNoticeDays));
     },
     fields: [
-      { key: 'whatsapp', label: 'WhatsApp number for enquiries', type: 'tel', placeholder: 'e.g. 0412 345 678', hint: 'Enquiries open in WhatsApp, already written out, ready for the person to send to you.' },
-      { key: 'email', label: 'Email for enquiries', type: 'email' },
-      { key: 'phone', label: 'Phone number shown on the site (optional)', type: 'tel' },
+      { key: 'whatsapp', label: 'WhatsApp number shown on your site (optional)', type: 'tel', placeholder: 'e.g. 0412 345 678', hint: 'Requests from the Book me page reach you without this. Fill it in only if you want a WhatsApp link at the bottom of every page.' },
+      { key: 'email', label: 'Email shown on your site (optional)', type: 'email' },
+      { key: 'phone', label: 'Phone number shown on your site (optional)', type: 'tel' },
       { key: 'instagram', label: 'Instagram name', type: 'text', placeholder: 'yourname' },
       { key: 'area', label: 'Where you work', type: 'text', placeholder: 'e.g. Based in Melbourne, travelling Australia-wide' },
-      { key: 'replyTime', label: 'How quickly you reply', type: 'text', placeholder: 'within 24 hours', hint: 'Fits the sentence "I\'ll reply ...".' },
-      { key: 'formKey', label: 'Enquiry form key (optional)', type: 'text', hint: 'A Web3Forms access key. With it, the form on the Book me page emails you directly instead of opening WhatsApp or email.' },
+      { key: 'replyTime', label: 'How quickly you reply', type: 'text', placeholder: 'within 24 hours', hint: 'Fits the sentence "I\'ll message you on WhatsApp ...".' },
       { key: 'eventTypes', label: 'Types of event people can choose', type: 'lines', required: true },
       { key: 'minNoticeDays', label: 'Shortest notice you accept, in days', type: 'number', min: 0, max: 60, hint: 'Dates sooner than this cannot be picked on the calendar.' },
       { key: 'listed', label: 'Show my site on Google', type: 'toggle', hint: 'Off while the site is a draft: anyone with the link can open it, but search engines are asked not to list it. Switch on once your own words, prices and photos are in.' },
@@ -764,9 +800,8 @@
 
   function checklist(c) {
     const list = [];
-    const ct = c.contact || {};
     const samples = (k) => (c[k] || []).filter((x) => x.sample).length;
-    if (!ct.whatsapp && !ct.email && !ct.formKey) list.push({ text: 'Add your WhatsApp number or email, so enquiries can reach you.', href: '#/settings' });
+    if (!inboxAt()) list.push({ text: 'Connect your enquiry inbox. Until then the form on your Book me page cannot send.', href: '#/enquiries/setup' });
     if (!c.home || !c.home.heroImage) list.push({ text: 'Add your photo to the top of the home page.', href: '#/pages/home' });
     if (!c.launch || !c.launch.copyReviewed) list.push({ text: 'The About page is a first draft written for you. Make it yours.', href: '#/pages/about' });
     if (!c.launch || !c.launch.pricesConfirmed) list.push({ text: 'The prices are placeholders. Check them and save.', href: '#/pages/services' });
@@ -786,8 +821,19 @@
     const todo = checklist(c);
     const sampleCount = ['events', 'testimonials', 'moments'].reduce((sum, k) => sum + (c[k] || []).filter((x) => x.sample).length, 0);
     const today = isoOf(new Date());
-    const booked = ((c.availability || {}).booked || []).filter((d) => d >= today).length;
+    const av = c.availability || {};
+    const booked = new Set([...(av.booked || []), ...(av.partial || []).map((p) => p.date)].filter((d) => d >= today)).size;
     const quick = (href, ic, title, sub) => h('a', { href }, h('span', { class: 'dot' }, icon(ic)), h('b', {}, title), h('small', {}, sub));
+    // Requests from the Book me page: say how many are waiting as soon as the inbox answers.
+    const news = h('small', {}, !inboxAt() ? 'Not connected yet. Tap to set it up.' : !inboxKey() ? 'Link this device to see your requests.' : 'Checking for new requests…');
+    const banner = h('a', { class: 'inbox-banner', href: '#/enquiries' }, h('span', { class: 'dot' }, icon('inbox')), h('span', { class: 'item-text' }, h('b', {}, 'Enquiries'), news), icon('right'));
+    if (inboxAt() && inboxKey()) {
+      loadEnquiries(false).then((items) => {
+        const fresh = items.filter((q) => q.status === 'new').length;
+        news.textContent = fresh ? `${plural(fresh, 'new request is', 'new requests are')} waiting for you` : 'No new requests';
+        banner.classList.toggle('has-new', fresh > 0);
+      }).catch(() => { news.textContent = 'Could not check for new requests. Tap to try again.'; });
+    }
     const purge = async () => {
       if (!confirm('Remove every sample event, sample photo and sample testimonial from your site?')) return;
       const ok = await commit({ message: 'Remove sample content', mutate: (x) => { for (const k of ['events', 'testimonials', 'moments']) x[k] = (x[k] || []).filter((it) => !it.sample); } });
@@ -796,6 +842,7 @@
     screen('Stage Stories', null,
       h('p', { class: `mode ${S.store.live ? 'is-live' : 'is-local'}` }, S.store.label),
       h('h2', { class: 'hello' }, `Hi ${c.brand.host}. What's new?`),
+      banner,
       h('div', { class: 'quick' },
         quick('#/events/new', 'calendar', 'Add an event', 'Photos, the story, a video'),
         quick('#/moments/photos', 'photo', 'Add photos', 'Straight into the gallery'),
@@ -810,10 +857,10 @@
         row('#/events', 'calendar', 'Events', `${plural(n('events'), 'event', 'events')} on your site`),
         row('#/moments', 'photo', 'Photos & videos', `${plural(n('moments'), 'item', 'items')} in the gallery`),
         row('#/testimonials', 'quote', 'Testimonials', `${plural(n('testimonials'), 'testimonial', 'testimonials')}`),
-        row('#/calendar', 'calendar', 'My calendar', `${plural(booked, 'upcoming date', 'upcoming dates')} marked booked`),
+        row('#/calendar', 'calendar', 'My calendar', `${plural(booked, 'upcoming date', 'upcoming dates')} booked or partly booked`),
         row('#/pages/services', 'tag', PAGES.services.title, PAGES.services.sub),
         row('#/pages', 'text', 'Words & photos on each page', 'Home, About, What I bring, FAQ'),
-        row('#/settings', 'cog', 'Contact details & settings', 'How enquiries reach you')));
+        row('#/settings', 'cog', 'Contact details & settings', 'What your site says about reaching you')));
   }
 
   function listScreen(col) {
@@ -952,14 +999,22 @@
 
   function calendarScreen() {
     const av = S.content.availability || {};
-    const booked = new Set(av.booked || []);
+    const booked = new Set(av.booked || []);        // whole days
+    const hours = new Map();                        // date -> [{ from, to }], the hours taken on it
+    for (const p of av.partial || []) {
+      if (p && isDay(p.date) && isTime(p.from) && isTime(p.to)) hours.set(p.date, [...(hours.get(p.date) || []), { from: p.from, to: p.to }]);
+    }
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     const todayIso = isoOf(today);
     const first = new Date(today.getFullYear(), today.getMonth(), 1);
     let view = new Date(first);
+    let sel = '';
     const box = h('div', { class: 'card' });
+    const day = h('div', { class: 'card cal-edit', hidden: true });
     const count = h('p', { class: 'intro' });
+    const stateOf = (iso) => (booked.has(iso) ? 'booked' : (hours.get(iso) || []).length ? 'part' : 'free');
+    const words = { free: 'free', booked: 'booked all day', part: 'booked for some hours' };
 
     const draw = () => {
       const y = view.getFullYear();
@@ -971,11 +1026,11 @@
       for (let d = 1; d <= days; d++) {
         const iso = isoOf(new Date(y, m, d));
         const past = iso < todayIso;
-        const on = booked.has(iso);
+        const st = stateOf(iso);
         cells.push(h('button', {
-          type: 'button', class: `cal-day${past ? ' is-past' : ''}${on ? ' is-booked' : ''}${iso === todayIso ? ' is-today' : ''}`,
-          disabled: past, 'aria-pressed': String(on), 'aria-label': `${fmtDate(iso)}, ${on ? 'booked' : 'free'}`,
-          onclick: () => { if (on) booked.delete(iso); else booked.add(iso); markDirty(); draw(); },
+          type: 'button', class: `cal-day is-${st}${past ? ' is-past' : ''}${iso === todayIso ? ' is-today' : ''}${iso === sel ? ' is-sel' : ''}`,
+          disabled: past, 'aria-pressed': String(iso === sel), 'aria-label': `${fmtDate(iso)}, ${words[st]}`,
+          onclick: () => { sel = iso; draw(); drawDay(); day.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); },
         }, d));
       }
       box.replaceChildren(
@@ -984,25 +1039,429 @@
           h('b', {}, view.toLocaleDateString('en-AU', { month: 'long', year: 'numeric' })),
           h('button', { type: 'button', class: 'cal-nav', 'aria-label': 'Next month', onclick: () => { view = new Date(y, m + 1, 1); draw(); } }, icon('right'))),
         h('div', { class: 'cal-grid' }, ['M', 'T', 'W', 'T', 'F', 'S', 'S'].map((d) => h('div', { class: 'cal-dow' }, d)), cells),
-        h('div', { class: 'cal-key' }, h('span', {}, h('i'), 'Free'), h('span', {}, h('i', { class: 'k-b' }), 'Booked')));
-      const n = [...booked].filter((d) => d >= todayIso).length;
-      count.textContent = `Tap a date to mark it booked. Tap it again to free it. ${plural(n, 'upcoming date is', 'upcoming dates are')} marked booked.`;
+        h('div', { class: 'cal-key' }, h('span', {}, h('i'), 'Free'), h('span', {}, h('i', { class: 'k-p' }), 'Some hours booked'), h('span', {}, h('i', { class: 'k-b' }), 'Booked all day')));
+      const all = [...booked].filter((d) => d >= todayIso).length;
+      const some = [...hours.keys()].filter((d) => d >= todayIso && !booked.has(d) && hours.get(d).length).length;
+      count.textContent = `Tap a date to set it. ${plural(all, 'upcoming date is', 'upcoming dates are')} booked all day, and ${some} for some hours.`;
+    };
+
+    // The panel under the calendar for the date that was tapped.
+    const drawDay = () => {
+      day.hidden = !sel;
+      if (!sel) return;
+      const st = stateOf(sel);
+      const list = hours.get(sel) || [];
+      const set = (to) => {
+        if (to === 'free') { booked.delete(sel); hours.delete(sel); }
+        if (to === 'booked') booked.add(sel);
+        if (to === 'part') { booked.delete(sel); if (!list.length) hours.set(sel, [{ from: '17:00', to: '22:00' }]); }
+        markDirty(); draw(); drawDay();
+      };
+      const pill = (value, label) => h('label', { class: 'pill' },
+        h('input', { type: 'radio', name: 'day-state', checked: st === value, onchange: () => set(value) }), h('span', {}, label));
+      const rows = st !== 'part' ? null : h('div', { class: 'cal-hours' },
+        list.map((b, i) => {
+          const from = h('input', { type: 'time', value: b.from, 'aria-label': 'From', onchange: () => { b.from = from.value; markDirty(); } });
+          const to = h('input', { type: 'time', value: b.to, 'aria-label': 'Until', onchange: () => { b.to = to.value; markDirty(); } });
+          return h('div', { class: 'hour-row' }, from, h('span', {}, 'to'), to,
+            h('button', { type: 'button', 'aria-label': 'Remove these hours', onclick: () => { list.splice(i, 1); if (!list.length) hours.delete(sel); markDirty(); draw(); drawDay(); } }, icon('trash')));
+        }),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { list.push({ from: '10:00', to: '13:00' }); markDirty(); drawDay(); } }, icon('plus'), 'Add more hours'),
+        h('p', { class: 'hint' }, 'Visitors see these hours as taken and can still ask for another time that day. Leave room either side for travel and setting up.'));
+      day.replaceChildren(
+        h('h3', {}, fmtDay(sel)),
+        h('div', { class: 'pills', role: 'radiogroup', 'aria-label': 'This date is' }, pill('free', 'Free'), pill('booked', 'Booked all day'), pill('part', 'Booked for some hours')),
+        rows);
     };
     draw();
 
     const el = h('form', { class: 'editor', onsubmit: async (e) => {
       e.preventDefault();
       const list = [...booked].filter((d) => d >= todayIso).sort();
-      const ok = await commit({ message: 'Update calendar', mutate(c) { c.availability = { ...(c.availability || {}), booked: list }; delete c.availability.sample; } });
+      const partial = [];
+      for (const [d, blocks] of hours) {
+        if (d < todayIso) continue;
+        for (const b of blocks) {
+          if (!isTime(b.from) || !isTime(b.to) || b.from === b.to) {
+            sel = d; view = new Date(parseDate(d).getFullYear(), parseDate(d).getMonth(), 1); draw(); drawDay();
+            toast(`Check the hours on ${fmtDate(d)}: each needs a start and a finish.`, 'bad');
+            return;
+          }
+          partial.push({ date: d, from: b.from, to: b.to });
+        }
+      }
+      partial.sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from));
+      const ok = await commit({ message: 'Update calendar', mutate(c) { c.availability = { ...(c.availability || {}), booked: list, partial }; delete c.availability.sample; } });
       if (ok) location.hash = '#/';
     } },
     count,
     av.sample ? h('p', { class: 'notice' }, 'The dates marked here are made-up examples. ',
-      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { booked.clear(); markDirty(); draw(); } }, 'Clear them all')) : null,
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { booked.clear(); hours.clear(); sel = ''; markDirty(); draw(); drawDay(); } }, 'Clear them all')) : null,
     box,
-    h('p', { class: 'intro' }, 'Visitors see booked dates crossed out on the Book me page, and cannot choose them.'),
+    day,
+    h('p', { class: 'intro' }, 'On the Book me page, visitors cannot choose a date that is booked all day. On a date with some hours booked they see which hours are taken. Confirming a request under Enquiries fills this in for you.'),
     h('div', { class: 'savebar' }, h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), 'Save my calendar')));
     screen('My calendar', '', el);
+  }
+
+  /* --------------------------------------------------------------- enquiries */
+  // A request from the Book me page holds someone's name, number and email,
+  // so it is not kept with the site, whose files are public. It goes to a
+  // small inbox in the owner's own Google account (inbox.gs.txt is its code).
+  // The inbox's address is in content/site.json; the key that opens it is kept
+  // on this device only and travels inside the sign-in link.
+  const inboxAt = () => String((((S.content || {}).enquiries) || {}).endpoint || '');
+  const inboxKey = () => localStorage.getItem(INBOX) || '';
+  const INBOX_SAYS = {
+    key: 'This device has the wrong key for your enquiry inbox.',
+    gone: 'That request is no longer in your inbox.',
+    request: 'Your enquiry inbox could not read that.',
+    action: 'Your enquiry inbox is running older code. Open "Inbox settings" and follow the steps again.',
+  };
+  async function inbox(action, extra = {}, at = inboxAt(), key = inboxKey()) {
+    let res;
+    try {
+      // Plain text on purpose: it keeps this a "simple" request, and the
+      // inbox cannot answer the preflight that a JSON content type causes.
+      res = await fetch(at, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ action, key, ...extra }) });
+    } catch {
+      throw new Fail("Couldn't reach your enquiry inbox. Check your internet connection and try again.", 0);
+    }
+    let out = null;
+    try { out = await res.json(); } catch { /* something other than the inbox answered */ }
+    if (!out || typeof out.ok !== 'boolean') throw new Fail('That address did not answer like your enquiry inbox.', res.status);
+    if (!out.ok) throw new Fail(INBOX_SAYS[out.error] || `Your enquiry inbox hit a problem${out.detail ? `: ${out.detail}` : ''}.`, 400);
+    return out;
+  }
+  async function loadEnquiries(force) {
+    if (!force && S.enq.items && Date.now() - S.enq.at < 30000) return S.enq.items;
+    const out = await inbox('list');
+    S.enq = { items: Array.isArray(out.items) ? out.items : [], at: Date.now() };
+    return S.enq.items;
+  }
+  const putEnquiry = (item) => { const list = S.enq.items || []; const i = list.findIndex((q) => q.id === item.id); if (i >= 0) list[i] = item; };
+  const dropEnquiry = (id) => { S.enq.items = (S.enq.items || []).filter((q) => q.id !== id); };
+
+  // A confirmed booking on the public calendar: the whole day, or some hours of it.
+  function blockCalendar(c, b) {
+    const av = (c.availability ||= {});
+    const booked = new Set(av.booked || []);
+    const partial = (av.partial || []).filter((p) => p && p.date);
+    if (b.allDay) booked.add(b.date);
+    else if (!partial.some((p) => p.date === b.date && p.from === b.from && p.to === b.to)) partial.push({ date: b.date, from: b.from, to: b.to });
+    av.booked = [...booked].sort();
+    av.partial = partial.sort((x, y) => (x.date + x.from).localeCompare(y.date + y.from));
+  }
+  function freeCalendar(c, b) {
+    const av = (c.availability ||= {});
+    if (b.allDay) av.booked = (av.booked || []).filter((d) => d !== b.date);
+    else av.partial = (av.partial || []).filter((p) => !(p.date === b.date && p.from === b.from && p.to === b.to));
+  }
+
+  const ENQ_TABS = [['new', 'New'], ['confirmed', 'Booked'], ['closed', 'Closed']];
+  const ENQ_EMPTY = {
+    new: 'No new requests. When someone fills in the form on your Book me page, it shows up here and you get an email.',
+    confirmed: 'Nothing booked from here yet. Confirm a request and it moves to this list.',
+    closed: 'Nothing here. Requests you mark "Not going ahead" and bookings you cancel end up in this list.',
+  };
+
+  function enquiriesScreen(tab) {
+    if (!inboxAt()) return inboxIntro();
+    if (!inboxKey()) return inboxLink();
+    const here = S.route;
+    const body = h('div', {}, h('p', { class: 'intro wait' }, h('span', { class: 'spin' }), 'Fetching your requests…'));
+    screen('Enquiries', '', body);
+    const draw = (items) => {
+      const count = (s) => items.filter((q) => q.status === s).length;
+      const list = items.filter((q) => q.status === tab);
+      body.replaceChildren(
+        h('nav', { class: 'tabs', 'aria-label': 'Which requests' },
+          ENQ_TABS.map(([id, label]) => h('a', { href: id === 'new' ? '#/enquiries' : `#/enquiries/${id}`, 'aria-current': id === tab ? 'page' : null }, label, h('span', {}, String(count(id)))))),
+        list.length ? h('div', { class: 'enqs' }, list.map((q) => enquiryCard(q, () => refresh(false)))) : h('p', { class: 'empty' }, ENQ_EMPTY[tab]),
+        h('p', { class: 'enq-foot' },
+          h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { body.replaceChildren(h('p', { class: 'intro wait' }, h('span', { class: 'spin' }), 'Fetching your requests…')); refresh(true); } }, 'Check for new requests'),
+          h('a', { class: 'btn btn-ghost btn-sm', href: '#/enquiries/setup' }, icon('cog'), 'Inbox settings')));
+    };
+    const refresh = async (force) => {
+      try {
+        const items = await loadEnquiries(force);
+        if (S.route === here) draw(items);
+      } catch (e) {
+        if (S.route !== here) return;
+        body.replaceChildren(
+          h('p', { class: 'notice bad' }, e instanceof Fail ? e.message : 'Something went wrong.'),
+          h('p', { class: 'enq-foot' },
+            h('button', { class: 'btn btn-primary btn-sm', type: 'button', onclick: () => refresh(true) }, 'Try again'),
+            h('a', { class: 'btn btn-ghost btn-sm', href: '#/enquiries/setup' }, icon('cog'), 'Inbox settings')));
+      }
+    };
+    refresh(false);
+  }
+
+  function enquiryCard(q, redraw) {
+    const c = S.content;
+    const av = c.availability || {};
+    const first = String(q.name || '').trim().split(/\s+/)[0] || 'there';
+    const day = isDay(q.date) ? fmtDay(q.date) : String(q.date || '');
+    const length = q.hours && q.hours !== 'Not sure yet' ? String(q.hours).toLowerCase() : '';
+    const when = [day, isTime(q.time) ? fmtTime(q.time) : '', length].filter(Boolean).join(' · ');
+    const facts = [];
+    if (q.guests && q.guests !== 'Not sure yet') facts.push(`Guests: ${q.guests}`);
+    if (q.venue) facts.push(`Where: ${q.venue}`);
+    if ((q.langs || []).length) facts.push(`Languages: ${q.langs.join(', ')}`);
+    if (q.kids) facts.push('Kids will be there');
+    const wa = waNumber(q.phone);
+    const hello = `Hi ${first}, this is ${c.brand.host} from ${c.brand.name}. Thank you for your booking request for ${day}.`;
+    // What the calendar already says about that day, leaving out this request's own booking.
+    const own = q.booking || {};
+    const others = (av.partial || []).filter((p) => p.date === q.date && !(own.date === p.date && !own.allDay && own.from === p.from && own.to === p.to));
+    let clash = '';
+    if (q.status !== 'confirmed') {
+      if ((av.booked || []).includes(q.date)) clash = 'Your calendar already has this whole day booked.';
+      else if (others.length) clash = `Your calendar already has ${others.map(fmtHours).join(' and ')} booked that day.`;
+    }
+    const slot = h('div', { class: 'enq-actions' });
+
+    const run = async (label, job) => {
+      busy(true, label);
+      try {
+        await job();
+      } catch (e) {
+        toast(e instanceof Fail ? e.message : 'Something went wrong. Nothing was changed.', 'bad');
+        if (!(e instanceof Fail)) console.error(e);
+      } finally {
+        busy(false);
+      }
+      redraw();
+    };
+    const setStatus = (status, said) => run('Saving…', async () => {
+      putEnquiry((await inbox('update', { id: q.id, patch: { status } })).item);
+      toast(said);
+    });
+    const cancel = async () => {
+      if (!confirm('Cancel this booking and free the time on your calendar?')) return;
+      const ok = await commit({ message: `Free ${fmtDate(q.booking.date)}`, quiet: true, mutate: (x) => freeCalendar(x, q.booking) });
+      if (!ok) return;
+      await run('Saving…', async () => {
+        putEnquiry((await inbox('update', { id: q.id, patch: { status: 'closed', booking: null } })).item);
+        toast('Booking cancelled. That time is free again on your calendar.');
+      });
+    };
+    const remove = async () => {
+      if (!confirm(`Delete the request from ${q.name}? It cannot be undone.`)) return;
+      await run('Deleting…', async () => {
+        await inbox('remove', { id: q.id });
+        dropEnquiry(q.id);
+        toast('Request deleted.');
+      });
+    };
+
+    const drawActions = () => {
+      const small = (label, fn, cls = 'btn-ghost') => h('button', { class: `btn ${cls} btn-sm`, type: 'button', onclick: fn }, label);
+      slot.replaceChildren(
+        h('div', { class: 'enq-main' },
+          wa ? h('a', { class: 'btn btn-wa', href: `https://wa.me/${wa}?text=${encodeURIComponent(hello)}`, target: '_blank', rel: 'noopener' }, icon('whatsapp'), 'WhatsApp') : null,
+          q.status === 'new' ? h('button', { class: 'btn btn-primary', type: 'button', onclick: confirmForm }, icon('check'), 'Confirm booking') : null),
+        h('div', { class: 'enq-more' },
+          h('a', { class: 'btn btn-ghost btn-sm', href: `mailto:${q.email}?subject=${encodeURIComponent(`Your booking request for ${day}`)}` }, icon('mail'), 'Email'),
+          q.status === 'new' ? small('Not going ahead', () => setStatus('closed', 'Moved to Closed.')) : null,
+          q.status === 'closed' ? small('Reopen', () => setStatus('new', 'Moved back to New.')) : null,
+          q.status === 'confirmed' ? small('Cancel this booking', cancel, 'btn-danger') : null,
+          q.status !== 'confirmed' ? small('Delete', remove, 'btn-danger') : null));
+    };
+
+    // Confirming puts the booking on the public calendar, as the whole day or
+    // as the hours she chooses, and moves the request to Booked.
+    const confirmForm = () => {
+      const start = isTime(q.time) ? q.time : '17:00';
+      const mins = { 'About 2 hours': 120, 'About 3 hours': 180, 'About 4 hours': 240, '5 hours or more': 300 }[q.hours] || 240;
+      const ids = [nid(), nid(), nid()];
+      const date = h('input', { id: ids[0], type: 'date', value: isDay(q.date) ? q.date : '' });
+      const whole = h('input', { type: 'radio', name: `how-${q.id}`, checked: !isTime(q.time) });
+      const part = h('input', { type: 'radio', name: `how-${q.id}`, checked: isTime(q.time) });
+      const from = h('input', { id: ids[1], type: 'time', value: start });
+      const to = h('input', { id: ids[2], type: 'time', value: addMins(start, mins) });
+      const hours = h('div', { class: 'two', hidden: !part.checked },
+        h('div', { class: 'field' }, h('label', { for: ids[1] }, 'From'), from),
+        h('div', { class: 'field' }, h('label', { for: ids[2] }, 'Until'), to));
+      const sync = () => { hours.hidden = !part.checked; };
+      whole.addEventListener('change', sync);
+      part.addEventListener('change', sync);
+      const err = h('p', { class: 'notice bad', hidden: true });
+      slot.replaceChildren(h('form', { class: 'enq-confirm', novalidate: true, onsubmit: async (e) => {
+        e.preventDefault();
+        const b = { date: date.value, allDay: whole.checked, from: whole.checked ? '' : from.value, to: whole.checked ? '' : to.value };
+        let problem = '';
+        if (!isDay(b.date)) problem = 'Choose the day.';
+        else if (!b.allDay && (!isTime(b.from) || !isTime(b.to) || b.from === b.to)) problem = 'Choose the hours to block: a start and a finish.';
+        err.hidden = !problem;
+        err.textContent = problem;
+        if (problem) return;
+        const ok = await commit({ message: `Book ${fmtDate(b.date)}`, quiet: true, mutate: (x) => blockCalendar(x, b) });
+        if (!ok) return;
+        busy(true, 'Marking it as booked…');
+        try {
+          putEnquiry((await inbox('update', { id: q.id, patch: { status: 'confirmed', booking: b } })).item);
+          toast(`Booked. ${fmtDate(b.date)} now shows as ${b.allDay ? 'booked' : `taken ${fmtHours(b)}`} on your site.`);
+        } catch (e2) {
+          toast(`Your calendar is updated, but this request still shows as new: ${e2 instanceof Fail ? e2.message : 'something went wrong.'}`, 'bad');
+        } finally {
+          busy(false);
+        }
+        redraw();
+      } },
+      h('h4', {}, 'Block your calendar'),
+      h('div', { class: 'field' }, h('label', { for: ids[0] }, 'Day'), date),
+      h('div', { class: 'pills', role: 'radiogroup', 'aria-label': 'How much of the day' },
+        h('label', { class: 'pill' }, whole, h('span', {}, 'The whole day')),
+        h('label', { class: 'pill' }, part, h('span', {}, 'Only certain hours'))),
+      hours,
+      h('p', { class: 'hint' }, 'Visitors will see the day as booked, or these hours as taken. Leave room either side for travel and setting up.'),
+      err,
+      h('div', { class: 'two' },
+        h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), 'Confirm'),
+        h('button', { class: 'btn btn-ghost', type: 'button', onclick: drawActions }, 'Back'))));
+    };
+
+    drawActions();
+    return h('article', { class: `card enq is-${q.status}` },
+      h('header', {}, h('h3', {}, q.name), h('span', { class: `tag tag-${q.status}` }, { new: 'New', confirmed: 'Booked', closed: 'Closed' }[q.status] || q.status)),
+      h('p', { class: 'enq-what' }, q.type),
+      h('p', { class: 'enq-when' }, icon('calendar'), when),
+      facts.length ? h('ul', { class: 'enq-facts' }, facts.map((f) => h('li', {}, f))) : null,
+      q.message ? h('blockquote', {}, q.message) : null,
+      q.booking ? h('p', { class: 'notice good' }, `On your calendar: ${isDay(q.booking.date) ? fmtDay(q.booking.date) : ''}, ${q.booking.allDay ? 'the whole day' : fmtHours(q.booking)}.`) : null,
+      clash ? h('p', { class: 'notice' }, clash) : null,
+      slot,
+      h('p', { class: 'enq-meta' }, `${q.phone} · ${q.email} · sent ${ago(q.received)}`));
+  }
+
+  // Nothing connected yet: say what this is for and lead into the set-up.
+  function inboxIntro() {
+    screen('Enquiries', '',
+      h('section', { class: 'card' },
+        h('h2', { style: 'font-size:1.4rem;margin-bottom:.6rem' }, 'Requests from your Book me page'),
+        h('p', {}, 'When someone fills in the form on your Book me page, their request lands here and you get an email. You message them on WhatsApp, and once it is agreed you confirm the booking, which blocks that day, or just those hours, on your public calendar.'),
+        h('p', { class: 'notice' }, 'Your inbox is not connected yet, so the form on your site cannot send.'),
+        h('a', { class: 'btn btn-primary btn-block', href: '#/enquiries/setup', style: 'margin-top:1rem' }, 'Set up the inbox')));
+  }
+
+  // The inbox exists but this device has no key for it.
+  function inboxLink() {
+    const input = h('input', { id: 'inbox-key', type: 'password', autocomplete: 'off', placeholder: 'Paste the inbox key' });
+    const msg = h('p', { class: 'notice bad', hidden: true });
+    screen('Enquiries', '',
+      h('form', { class: 'card', onsubmit: async (e) => {
+        e.preventDefault();
+        const key = input.value.trim();
+        if (!key) return;
+        busy(true, 'Checking…');
+        try {
+          await inbox('ping', {}, inboxAt(), key);
+          localStorage.setItem(INBOX, key);
+          busy(false);
+          route();
+        } catch (err) {
+          busy(false);
+          msg.hidden = false;
+          msg.textContent = err instanceof Fail ? err.message : 'That did not work. Please try again.';
+        }
+      } },
+      h('h2', { style: 'font-size:1.4rem;margin-bottom:.6rem' }, 'Link this device'),
+      h('p', {}, 'Your requests are private, so each device needs the inbox key once. The easy way: on the device where the inbox was set up, open Contact details & settings, choose "Use another device", and send yourself the new sign-in link.'),
+      h('div', { class: 'field', style: 'margin:1rem 0' }, h('label', { for: 'inbox-key' }, 'Or paste the inbox key'), input),
+      msg,
+      h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Link this device')));
+  }
+
+  function inboxSetup() {
+    const c = S.content;
+    const email = h('input', { id: 'in-email', type: 'email', value: (c.contact || {}).email || '', placeholder: 'you@example.com', autocomplete: 'email' });
+    const address = h('input', { id: 'in-url', type: 'url', value: inboxAt(), placeholder: 'https://script.google.com/macros/s/…/exec', autocomplete: 'off' });
+    const msg = h('p', { class: 'notice bad', hidden: true });
+    const say = (text) => { msg.hidden = !text; msg.textContent = text || ''; };
+    const codeBox = h('textarea', { class: 'code-box', rows: 7, readonly: true, hidden: true, 'aria-label': 'Your inbox code' });
+
+    const copyCode = async (e) => {
+      const btn = e.currentTarget;
+      const to = email.value.trim();
+      if (to && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(to)) { toast('That email address does not look right.', 'bad'); email.focus(); return; }
+      let code;
+      try {
+        const r = await fetch(new URL('inbox.gs.txt', location.href), { cache: 'no-store' });
+        if (!r.ok) throw new Error(String(r.status));
+        code = await r.text();
+      } catch {
+        toast('Could not load the inbox code. Check your connection and try again.', 'bad');
+        return;
+      }
+      // One key per inbox: made the first time, then reused, so pasting the
+      // code again later never locks other devices out.
+      let key = inboxKey();
+      if (!key) { key = newKey(); localStorage.setItem(INBOX, key); }
+      const plain = (s) => String(s).replace(/['\\\r\n]/g, '');
+      code = code.replace("'__KEY__'", `'${key}'`).replace("'__EMAIL__'", `'${plain(to)}'`).replace("'__SITE__'", `'${plain(ROOT)}'`);
+      codeBox.value = code;
+      try {
+        await navigator.clipboard.writeText(code);
+        btn.lastChild.textContent = 'Copied. Now paste it into Google';
+      } catch {
+        codeBox.hidden = false;
+        codeBox.focus();
+        codeBox.select();
+        toast('Copy everything in the box that has just appeared.');
+      }
+    };
+
+    const connect = async (e) => {
+      e.preventDefault();
+      const at = address.value.trim();
+      say('');
+      if (!/^https:\/\/script\.google\.com\/(?:a\/macros\/[^/]+\/|macros\/)s\/[\w-]+\/exec$/.test(at)) { say('That does not look like the web app address. It starts with https://script.google.com/ and ends with /exec.'); return; }
+      if (!inboxKey()) { say('Press "Copy my inbox code" first, and paste that code into Google.'); return; }
+      busy(true, 'Checking your inbox…');
+      try {
+        await inbox('ping', {}, at);
+      } catch (err) {
+        busy(false);
+        say(`${err instanceof Fail ? err.message : 'That did not work.'} In Google, check that "Who has access" is set to Anyone and that the code is the one copied from this page. After changing the code, deploy it again as a new version.`);
+        return;
+      }
+      busy(false);
+      const ok = await commit({ message: 'Connect the enquiry inbox', quiet: true, mutate: (x) => { x.enquiries = { ...(x.enquiries || {}), endpoint: at }; } });
+      if (!ok) return;
+      S.enq = { items: null, at: 0 };
+      toast(S.store.live ? 'Connected. The form on your Book me page will start sending in about a minute.' : 'Connected.');
+      location.hash = '#/enquiries';
+    };
+
+    const step = (n, title, ...kids) => h('li', {}, h('span', { class: 'n' }, String(n)), h('div', {}, h('h3', {}, title), ...kids));
+    screen('Enquiry inbox', 'enquiries',
+      h('p', { class: 'intro' }, 'Requests from your Book me page are kept privately in your own Google account, and each new one is emailed to you. Setting this up takes about five minutes and is done once.'),
+      inboxAt() ? h('p', { class: 'notice good' }, 'Your inbox is connected. You only need this page again to move it to another Google account or to update its code.') : null,
+      h('form', { class: 'editor', novalidate: true, onsubmit: connect },
+        h('ol', { class: 'steps' },
+          step(1, 'Copy your inbox code',
+            h('div', { class: 'field' }, h('label', { for: 'in-email' }, 'Email address for "new request" alerts'), email,
+              h('p', { class: 'hint' }, 'It stays private: it goes into your inbox code, not onto your site.')),
+            h('button', { class: 'btn btn-primary', type: 'button', onclick: copyCode }, icon('copy'), 'Copy my inbox code'),
+            codeBox),
+          step(2, 'Paste it into Google',
+            h('ol', { class: 'substeps' },
+              h('li', {}, 'Open ', h('a', { href: 'https://script.new', target: '_blank', rel: 'noopener' }, 'script.new'), ' in a new tab, signed in to your own Google account (a personal one, not a work one).'),
+              h('li', {}, 'Click "Untitled project" at the top and call it Stage Stories inbox.'),
+              h('li', {}, 'Click into the code, select all of it, and paste over it. Save with Ctrl+S.'))),
+          step(3, 'Switch it on',
+            h('ol', { class: 'substeps' },
+              h('li', {}, 'Top right: Deploy, then New deployment. Click the cog beside "Select type" and choose Web app.'),
+              h('li', {}, 'Set "Execute as" to Me, and "Who has access" to Anyone. Press Deploy.'),
+              h('li', {}, 'Press Authorize access and pick your account. If Google says it hasn\'t verified this app, click Advanced, then "Go to Stage Stories inbox (unsafe)", then Allow. Google says that because the program is your own and not a published app. The one permission it needs is to send you the alert emails.'),
+              h('li', {}, 'Copy the Web app URL that appears.'))),
+          step(4, 'Paste the address here',
+            h('div', { class: 'field' }, h('label', { for: 'in-url' }, 'Web app URL'), address),
+            msg,
+            h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), inboxAt() ? 'Check and save' : 'Connect my inbox')))),
+      h('p', { class: 'intro', style: 'margin-top:1.2rem' }, 'Afterwards, send yourself a fresh sign-in link from Contact details & settings, "Use another device". It carries the inbox key, so your phone can open your requests too.'));
   }
 
   function pagesScreen() {
@@ -1038,9 +1497,10 @@
     const main = app.querySelector('main');
     const device = h('section', { class: 'card', style: 'margin-top:1.500rem' }, h('h3', { style: 'font-size:1.150rem;margin-bottom:.6rem' }, 'This device'));
     if (S.store.live) {
-      const link = `${location.origin}${location.pathname}#key=${encodeURIComponent(S.store.token)}`;
+      // The link carries the access key and, once the enquiry inbox exists, its key too.
+      const link = `${location.origin}${location.pathname}#key=${encodeURIComponent(S.store.token)}${inboxKey() ? `&inbox=${encodeURIComponent(inboxKey())}` : ''}`;
       const reveal = h('div', { hidden: true },
-        h('p', { class: 'notice bad', style: 'margin:.8rem 0' }, 'Anyone who has this link can change your site. Only send it to yourself.'),
+        h('p', { class: 'notice bad', style: 'margin:.8rem 0' }, 'Anyone who has this link can change your site and read your enquiries. Only send it to yourself.'),
         h('code', { class: 'code' }, link),
         h('button', { type: 'button', class: 'btn btn-ghost btn-sm', style: 'margin-top:.6rem', onclick: async (e) => {
           try { await navigator.clipboard.writeText(link); e.currentTarget.lastChild.textContent = 'Copied'; } catch { toast('Press and hold the link to copy it.'); }
@@ -1052,6 +1512,7 @@
           h('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => {
             if (!confirm('Lock the update page on this device?')) return;
             localStorage.removeItem(KEY);
+            localStorage.removeItem(INBOX);
             location.hash = '';
             location.reload();
           } }, icon('lock'), 'Lock this device')),
@@ -1114,6 +1575,7 @@
     if (a === 'events' || a === 'testimonials') return b ? itemScreen(COLL[a], b) : listScreen(COLL[a]);
     if (a === 'moments') return b === 'photos' ? momentPhotos() : b ? momentItem(b) : momentsScreen();
     if (a === 'calendar') return calendarScreen();
+    if (a === 'enquiries') return b === 'setup' ? inboxSetup() : enquiriesScreen(b === 'confirmed' || b === 'closed' ? b : 'new');
     if (a === 'pages') return b ? pageScreen(b) : pagesScreen();
     if (a === 'settings') return settingsScreen();
     return dashboard();
@@ -1141,10 +1603,12 @@
   }
 
   async function boot() {
-    // A sign-in link carries the key after the # so it never reaches a server.
-    const m = location.hash.match(/^#key=(.+)$/);
-    if (m) {
-      localStorage.setItem(KEY, decodeURIComponent(m[1]));
+    // A sign-in link carries the keys after the # so they never reach a server:
+    // #key=<access key>, and &inbox=<enquiry inbox key> once there is one.
+    const sign = new URLSearchParams(location.hash.slice(1));
+    if (sign.get('key')) {
+      localStorage.setItem(KEY, sign.get('key'));
+      if (sign.get('inbox')) localStorage.setItem(INBOX, sign.get('inbox'));
       history.replaceState(null, '', location.pathname);
     }
     // On the preview server the page saves to this computer. Adding ?github
