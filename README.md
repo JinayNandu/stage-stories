@@ -46,7 +46,7 @@ Instagram links rather than uploaded.
 
 Anything still marked `"sample": true` in `content/site.json` shows a small
 "Sample" tag on the site. The update page lists what is left to replace under
-"Before you share your site", with one button to remove all sample events,
+"Customise your site", with one button to remove all sample events,
 photos and testimonials.
 
 ## Where it is published
@@ -64,7 +64,7 @@ branch, check Settings > Pages shows *Deploy from a branch* > `gh-pages` >
 While the site still has sample content it asks search engines not to list
 it. Anyone with the link can open it; it just will not turn up on Google. The
 switch is on the update page: *Contact details & settings > Show my site on
-Google*. It is the last item on the "Before you share your site" list.
+Google*. It is the last item on the "Customise your site" list.
 
 ### Setting up the update page on the live site
 

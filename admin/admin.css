@@ -50,9 +50,7 @@ ul { margin: 0; padding: 0; list-style: none; }
 .hello { font-size: clamp(1.7rem, 6vw, 2.3rem); margin-bottom: 1.1rem; }
 .quick { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.8rem; }
 .quick a { display: flex; flex-direction: column; gap: 0.25rem; padding: 1.1rem; border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow); text-decoration: none; min-height: 7.5rem; }
-.quick a:first-child { background: var(--marigold); }
 .quick .dot { width: 42px; height: 42px; border-radius: 13px; display: grid; place-items: center; background: var(--cream-2); margin-bottom: 0.5rem; }
-.quick a:first-child .dot { background: rgba(255, 255, 255, 0.55); }
 .quick b { font-family: var(--display); font-size: 1.15rem; font-weight: 560; line-height: 1.15; }
 .quick small { color: var(--ink-2); font-size: 0.84rem; line-height: 1.3; }
 .sub { font-family: var(--text); font-size: 0.78rem; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--ink-3); margin: 2rem 0 0.7rem; }

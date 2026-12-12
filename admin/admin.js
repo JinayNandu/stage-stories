@@ -27,7 +27,10 @@
   const INBOX = 'stagestories.admin.inbox'; // the key to the enquiry inbox, on this device only
   const LANGS = ['English', 'Hindi', 'Gujarati'];
   const app = document.getElementById('app');
-  const S = { store: null, content: null, dirty: false, route: '', fresh: new Map(), wired: false, enq: { items: null, at: 0 } };
+  // trail: the screens visited, oldest first, so Back returns to the one you
+  // actually came from. swap, expect and stay are notes passed to route() by
+  // the helpers that move between screens (see "moving around").
+  const S = { store: null, content: null, dirty: false, route: '', fresh: new Map(), wired: false, enq: { items: null, at: 0 }, trail: [], swap: false, expect: null, stay: false };
 
   /* ---------------------------------------------------------------- helpers */
   function h(tag, attrs, ...kids) {
@@ -786,11 +789,36 @@
     },
   };
 
+  /* ----------------------------------------------------------- moving around */
+  // Back returns to the screen you came from, wherever that was: open a page
+  // from the home screen and one Back brings you home again. Each screen also
+  // names where it belongs ("back"); that is only used when there is nothing
+  // to go back to, such as when the page was opened straight on that screen.
+  const nowAt = () => location.hash.replace(/^#\/?/, '');
+  const cameFrom = () => (S.trail.length > 1 ? S.trail[S.trail.length - 2] : null);
+  // Show another screen in place of this one, so that Back skips the one being left.
+  function swapTo(to) {
+    if (nowAt() === to) { route(); return; }
+    S.swap = true;
+    location.replace(`#/${to}`);
+  }
+  function goBack(fallback) {
+    if (S.dirty) {
+      if (!confirm('Leave without saving your changes?')) return;
+      S.dirty = false;
+    }
+    const from = cameFrom();
+    if (from === null) { swapTo(fallback); return; }
+    S.expect = from; // route() checks the browser really went there
+    history.back();
+  }
+
   /* ---------------------------------------------------------------- screens */
   function screen(title, back, ...kids) {
     app.replaceChildren(
       h('header', { class: 'bar' },
-        back == null ? h('span', { class: 'bar-logo', html: MARK }) : h('a', { class: 'bar-back', href: `#/${back}`, 'aria-label': 'Back' }, icon('back')),
+        back == null ? h('span', { class: 'bar-logo', html: MARK })
+          : h('a', { class: 'bar-back', href: `#/${cameFrom() ?? back}`, 'aria-label': 'Back', onclick: (e) => { e.preventDefault(); goBack(back); } }, icon('back')),
         h('h1', {}, title),
         h('a', { class: 'bar-site', href: ROOT, target: '_blank', rel: 'noopener' }, 'View site', icon('out'))),
       h('main', { class: 'wrap' }, ...kids));
@@ -843,21 +871,19 @@
       h('p', { class: `mode ${S.store.live ? 'is-live' : 'is-local'}` }, S.store.label),
       h('h2', { class: 'hello' }, `Hi ${c.brand.host}. What's new?`),
       banner,
+      // Each box opens the list of what is already there, with its Add button
+      // at the top, so Back from a form always has a list to return to.
       h('div', { class: 'quick' },
-        quick('#/events/new', 'calendar', 'Add an event', 'Photos, the story, a video'),
-        quick('#/moments/photos', 'photo', 'Add photos', 'Straight into the gallery'),
-        quick('#/moments/video', 'video', 'Add a video', 'A YouTube or Instagram link'),
-        quick('#/testimonials/new', 'quote', 'Add a testimonial', 'Kind words from a client')),
+        quick('#/events', 'calendar', 'Events', 'Add an event, or change one'),
+        quick('#/moments', 'photo', 'Photos & videos', 'Add photos or a video to your gallery'),
+        quick('#/testimonials', 'quote', 'Testimonials', 'Add kind words from a client'),
+        quick('#/calendar', 'clock', 'My calendar', `${plural(booked, 'upcoming date', 'upcoming dates')} booked or partly booked`)),
       todo.length ? h('section', { class: 'card todo' },
-        h('h3', {}, icon('alert'), 'Before you share your site'),
+        h('h3', {}, icon('star'), 'Customise your site'),
         h('ul', {}, todo.map((t) => h('li', {}, h('a', { href: t.href }, h('span', {}, t.text), icon('right'))))),
         sampleCount ? h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: purge }, icon('trash'), 'Remove all sample content') : null) : null,
-      h('h3', { class: 'sub' }, 'Everything on your site'),
+      h('h3', { class: 'sub' }, 'The rest of your site'),
       h('nav', { class: 'menu' },
-        row('#/events', 'calendar', 'Events', `${plural(n('events'), 'event', 'events')} on your site`),
-        row('#/moments', 'photo', 'Photos & videos', `${plural(n('moments'), 'item', 'items')} in the gallery`),
-        row('#/testimonials', 'quote', 'Testimonials', `${plural(n('testimonials'), 'testimonial', 'testimonials')}`),
-        row('#/calendar', 'calendar', 'My calendar', `${plural(booked, 'upcoming date', 'upcoming dates')} booked or partly booked`),
         row('#/pages/services', 'tag', PAGES.services.title, PAGES.services.sub),
         row('#/pages', 'text', 'Words & photos on each page', 'Home, About, What I bring, FAQ'),
         row('#/settings', 'cog', 'Contact details & settings', 'What your site says about reaching you')));
@@ -887,7 +913,7 @@
       if (!form.check()) { toast('Please check the highlighted parts.', 'bad'); return; }
       const job = onSave();
       if (!job) return;
-      if (await commit(job)) location.hash = `#/${back}`;
+      if (await commit(job)) goBack(back);
     } },
     intro ? h('p', { class: 'intro' }, intro) : null,
     form.el,
@@ -895,7 +921,7 @@
       h('button', { class: 'btn btn-primary', type: 'submit' }, icon('check'), saveLabel || 'Save changes'),
       onDelete ? h('button', { class: 'btn btn-danger', type: 'button', onclick: async () => {
         if (!confirm(`${deleteLabel || 'Delete this'}? It cannot be undone.`)) return;
-        if (await commit(onDelete())) location.hash = `#/${back}`;
+        if (await commit(onDelete())) goBack(back);
       } }, icon('trash'), 'Delete') : null));
     el.addEventListener('input', markDirty);
     screen(title, back, el);
@@ -904,7 +930,7 @@
   function itemScreen(col, id) {
     const isNew = id === 'new';
     const orig = isNew ? col.blank() : (S.content[col.key] || []).find((x) => x.id === id);
-    if (!orig) { location.hash = `#/${col.key}`; return; }
+    if (!orig) { swapTo(col.key); return; }
     const form = buildFields(col.fields, orig);
     editor({
       title: isNew ? `New ${col.one}` : `Edit ${col.one}`, back: col.key, form,
@@ -968,7 +994,7 @@
   function momentItem(id) {
     const isNew = id === 'video';
     const orig = isNew ? { id: uid('m'), kind: 'video', url: '', caption: '', cover: null } : (S.content.moments || []).find((m) => m.id === id);
-    if (!orig) { location.hash = '#/moments'; return; }
+    if (!orig) { swapTo('moments'); return; }
     const isVideo = orig.kind === 'video';
     const form = buildFields(isVideo ? F.video : [{ key: 'caption', label: 'Caption (optional)', type: 'text' }], orig);
     if (!isVideo) form.el.prepend(h('div', { class: 'shot' }, h('img', { src: mediaUrl(orig.src), alt: '' })));
@@ -1092,7 +1118,7 @@
       }
       partial.sort((a, b) => (a.date + a.from).localeCompare(b.date + b.from));
       const ok = await commit({ message: 'Update calendar', mutate(c) { c.availability = { ...(c.availability || {}), booked: list, partial }; delete c.availability.sample; } });
-      if (ok) location.hash = '#/';
+      if (ok) goBack('');
     } },
     count,
     av.sample ? h('p', { class: 'notice' }, 'The dates marked here are made-up examples. ',
@@ -1202,7 +1228,7 @@
       body.replaceChildren(
         alertWarning(S.enq.alerts),
         h('nav', { class: 'tabs', 'aria-label': 'Which requests' },
-          ENQ_TABS.map(([id, label]) => h('a', { href: id === 'new' ? '#/enquiries' : `#/enquiries/${id}`, 'aria-current': id === tab ? 'page' : null }, label, h('span', {}, String(count(id)))))),
+          ENQ_TABS.map(([id, label]) => h('a', { href: id === 'new' ? '#/enquiries' : `#/enquiries/${id}`, 'aria-current': id === tab ? 'page' : null, onclick: (e) => { e.preventDefault(); swapTo(id === 'new' ? 'enquiries' : `enquiries/${id}`); } }, label, h('span', {}, String(count(id)))))),
         list.length ? h('div', { class: 'enqs' }, list.map((q) => enquiryCard(q, () => refresh(false)))) : h('p', { class: 'empty' }, ENQ_EMPTY[tab]),
         h('p', { class: 'enq-foot' },
           h('button', { class: 'btn btn-ghost btn-sm', type: 'button', onclick: () => { body.replaceChildren(h('p', { class: 'intro wait' }, h('span', { class: 'spin' }), 'Fetching your requests…')); refresh(true); } }, 'Check for new requests'),
@@ -1521,7 +1547,7 @@
         return;
       }
       toast(S.store.live ? 'Connected. The form on your Contact me page will start sending in about a minute.' : 'Connected.');
-      location.hash = '#/enquiries';
+      swapTo('enquiries');
     };
 
     const step = (n, title, ...kids) => h('li', {}, h('span', { class: 'n' }, String(n)), h('div', {}, h('h3', {}, title), ...kids));
@@ -1590,7 +1616,7 @@
 
   function pageScreen(key) {
     const p = PAGES[key];
-    if (!p) { location.hash = '#/pages'; return; }
+    if (!p) { swapTo('pages'); return; }
     const orig = p.read(S.content);
     const form = buildFields(p.fields, orig);
     editor({
@@ -1682,11 +1708,31 @@
   }
 
   function route() {
-    const target = location.hash.replace(/^#\/?/, '');
+    const target = nowAt();
+    if (S.stay) { S.stay = false; return; }   // we only stepped back onto the screen that is already showing
+    if (S.expect !== null) {
+      // Back was pressed. If the browser's history had something else in
+      // that place, go where the trail says instead.
+      const want = S.expect;
+      S.expect = null;
+      if (target !== want) { location.replace(`#/${want}`); return; }
+    }
     if (S.dirty && target !== S.route) {
-      if (!confirm('Leave without saving your changes?')) { history.replaceState(null, '', `#/${S.route}`); return; }
+      if (!confirm('Leave without saving your changes?')) {
+        // Undo the move without redrawing, so what was typed is still there.
+        S.swap = false;
+        S.stay = true;
+        if (target === cameFrom()) history.forward(); else history.back();
+        return;
+      }
     }
     S.dirty = false;
+    // Keep the trail in step: a swap replaces the current screen, a move to
+    // the screen we came from is a step back, anything else is a step on.
+    if (S.swap) S.trail[Math.max(0, S.trail.length - 1)] = target;
+    else if (target === cameFrom()) S.trail.pop();
+    else if (S.trail[S.trail.length - 1] !== target) S.trail.push(target);
+    S.swap = false;
     S.route = target;
     window.scrollTo(0, 0);
     const [a, b] = target.split('/');
