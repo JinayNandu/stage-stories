@@ -126,7 +126,7 @@ h1 em, h2 em, h3 em, .display em { font-style: italic; font-weight: 480; color: 
 .actions { display: flex; flex-wrap: wrap; gap: 0.8rem; align-items: center; }
 
 /* ---------- header ---------- */
-.site-header { position: sticky; top: 0; z-index: 100; height: var(--header-h); background: rgba(255, 248, 238, 0.86); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; transition: border-color 0.25s, box-shadow 0.25s; }
+.site-header { position: sticky; top: 0; z-index: 100; height: var(--header-h); background: rgba(255, 248, 238, 0.86); backdrop-filter: saturate(1.4) blur(14px); -webkit-backdrop-filter: saturate(1.4) blur(14px); border-bottom: 1px solid transparent; transition: border-color 0.25s, box-shadow 0.25s, background-color 0.25s; }
 .site-header.is-stuck { border-color: var(--line-2); box-shadow: 0 6px 24px -18px rgba(35, 16, 43, 0.5); }
 .header-inner { height: 100%; display: flex; align-items: center; justify-content: space-between; gap: 1.5rem; }
 .brand { display: inline-flex; align-items: center; gap: 0.6rem; text-decoration: none; color: var(--ink); }
@@ -157,17 +157,23 @@ h1 em, h2 em, h3 em, .display em { font-style: italic; font-weight: 480; color: 
   .header-cta { display: inline-flex; margin-left: auto; min-height: 2.35rem; padding: 0.4rem 0.9rem; font-size: 0.9rem; }
   .brand-name { font-size: 1.28rem; }
   .nav-open .header-cta, body[data-page="book"] .header-cta { display: none; }
-  .nav { position: fixed; inset: 0; z-index: 110; flex-direction: column; align-items: flex-start; justify-content: center; gap: 0.2rem; padding: calc(var(--header-h) + 1rem) var(--gutter) 2.5rem; background: var(--plum); color: var(--cream); opacity: 0; visibility: hidden; transform: translateY(-12px); transition: opacity 0.25s, transform 0.3s var(--ease), visibility 0.25s; overflow-y: auto; }
+  .nav { position: fixed; inset: calc(var(--header-h) - 2px) 0 0 0; z-index: 110; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0.2rem; padding: calc(1rem + 2px) var(--gutter) 2.5rem; background: var(--plum); color: var(--cream); opacity: 0; visibility: hidden; transform: translateY(-12px); transition: opacity 0.25s, transform 0.3s var(--ease), visibility 0.25s; overflow-y: auto; }
+  /* Centred while there is room. When the list is taller than the screen (a
+     phone held sideways) it starts at the top and scrolls instead, so the
+     first link can never slide out of reach above the screen. */
+  .nav > :first-child { margin-top: auto; }
+  .nav > :last-child { margin-bottom: auto; }
   .nav-open .nav { opacity: 1; visibility: visible; transform: none; }
   .nav a:not(.btn) { font-family: var(--display); font-size: clamp(2rem, 9vw, 2.8rem); font-weight: 500; color: var(--cream); padding: 0.2rem 0; letter-spacing: -0.02em; }
   .nav a:not(.btn):hover, .nav a[aria-current="page"] { color: var(--marigold); }
   .nav a:not(.btn)::after { display: none; }
   .nav .btn { margin-top: 1.4rem; min-height: 3.3rem; padding: 0.9rem 1.8rem; font-size: 1.05rem; }
-  /* While the menu is open the header is pinned over it, so the logo and
-     the close button are always there whatever the scroll position. */
+  /* While the menu is open the header is pinned above it in the same colour,
+     so the logo and the close button are always there and the links scroll
+     underneath its edge, never across it. */
   .nav-open { overflow: hidden; }
   .nav-open body { padding-top: var(--header-h); }
-  .nav-open .site-header { position: fixed; left: 0; right: 0; top: 0; background: none; border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+  .nav-open .site-header { position: fixed; left: 0; right: 0; top: 0; background: var(--plum); border-color: transparent; box-shadow: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
   .nav-open .nav-toggle { color: var(--cream); }
   .nav-open .site-header .brand { position: relative; z-index: 120; color: var(--cream); }
   .nav-open .site-header .brand-name em { color: var(--marigold); }

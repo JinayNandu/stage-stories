@@ -237,6 +237,7 @@
         <div>
           <h3>Explore</h3>
           <ul>
+            <li><a href="${esc(ROOT)}">Home</a></li>
             <li><a href="${esc(url('about'))}">About me</a></li>
             <li><a href="${esc(url('what-i-bring'))}">What I bring</a></li>
             <li><a href="${esc(url('services'))}">Services &amp; prices</a></li>
@@ -937,7 +938,7 @@
     const stuck = () => header.classList.toggle('is-stuck', window.scrollY > 8);
     window.addEventListener('scroll', stuck, { passive: true });
     stuck();
-    const here = { about: 'about', bring: 'what-i-bring', services: 'services', events: 'events', testimonials: 'testimonials', book: 'book' }[PAGE];
+    const here = { home: './', about: 'about', bring: 'what-i-bring', services: 'services', events: 'events', testimonials: 'testimonials', book: 'book' }[PAGE];
     if (here) $(`.nav a[href="${here}"]`)?.setAttribute('aria-current', 'page');
   }
 

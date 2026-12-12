@@ -21,7 +21,7 @@ my $root = File::Spec->rel2abs(dirname(dirname(__FILE__)));
 my $SITE_URL = 'https://jinaynandu.github.io/stage-stories/';
 
 # Bump when site.css or site.js change, so browsers fetch the new copy.
-my $VERSION = '2';
+my $VERSION = '3';
 
 my @pages = (
   { file => 'index.html', page => 'home',
@@ -74,6 +74,7 @@ my $template = <<'HTML';
   <div class="wrap header-inner">
     <a class="brand" href="./" aria-label="Stage Stories, home"><svg class="brand-mark" viewBox="0 0 30 34" aria-hidden="true"><path d="M3 33V15a12 12 0 0 1 24 0v18" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><path d="M15 11.500c.5 3.800 1.300 6.200 7.500 7.500-6.200 1.300-7 3.700-7.500 7.500-.5-3.800-1.300-6.200-7.500-7.500 6.200-1.300 7-3.700 7.500-7.500z" fill="#ffb224"/></svg><span class="brand-name">Stage <em>Stories</em></span></a>
     <nav class="nav" id="nav" aria-label="Main">
+      <a href="./">Home</a>
       <a href="about">About</a>
       <a href="what-i-bring">What I bring</a>
       <a href="services">Services</a>
