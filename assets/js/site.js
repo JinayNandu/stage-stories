@@ -38,6 +38,29 @@
   // when a start time is checked against hours that are already booked.
   const LENGTHS = { 'Not sure yet': 180, 'About 2 hours': 120, 'About 3 hours': 180, 'About 4 hours': 240, '5 hours or more': 300 };
 
+  // Country codes offered beside the WhatsApp number: home first, then the
+  // places family and guests most often write from. Anyone else picks "Other
+  // country" and types the number in full, starting with +.
+  const DIAL = [
+    ['61', 'Australia'], ['91', 'India'], ['64', 'New Zealand'],
+    ['973', 'Bahrain'], ['880', 'Bangladesh'], ['1', 'Canada'], ['86', 'China'], ['679', 'Fiji'], ['33', 'France'],
+    ['49', 'Germany'], ['852', 'Hong Kong'], ['62', 'Indonesia'], ['353', 'Ireland'], ['39', 'Italy'], ['81', 'Japan'],
+    ['254', 'Kenya'], ['965', 'Kuwait'], ['60', 'Malaysia'], ['230', 'Mauritius'], ['977', 'Nepal'], ['31', 'Netherlands'],
+    ['968', 'Oman'], ['92', 'Pakistan'], ['63', 'Philippines'], ['974', 'Qatar'], ['966', 'Saudi Arabia'], ['65', 'Singapore'],
+    ['27', 'South Africa'], ['94', 'Sri Lanka'], ['255', 'Tanzania'], ['66', 'Thailand'], ['256', 'Uganda'],
+    ['971', 'United Arab Emirates'], ['44', 'United Kingdom'], ['1', 'United States'], ['84', 'Vietnam'],
+  ];
+  // The number as it is sent: "+61 412345678". A number typed in full (starting
+  // with + or 00) is taken as it stands, whatever the picker says; otherwise the
+  // picked code goes in front and the leading 0 of the local form is dropped.
+  const fullPhone = (code, typed) => {
+    const t = String(typed || '').trim();
+    if (t.startsWith('+')) return `+${digits(t)}`;
+    if (t.startsWith('00')) return `+${digits(t).slice(2)}`;
+    if (!/^\d+$/.test(code)) return '';
+    return `+${code} ${digits(t).replace(/^0/, '')}`;
+  };
+
   /* ------------------------------------------------------------------ icons */
   const PATHS = {
     arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
@@ -536,21 +559,26 @@
         <form class="form" id="enquiry-form" novalidate>
           <div class="form-row">
             <div class="field"><label for="f-name">Your name</label><input id="f-name" name="name" type="text" autocomplete="name" required><span class="err">Please tell me your name.</span></div>
-            <div class="field"><label for="f-phone">WhatsApp number</label><input id="f-phone" name="phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="e.g. 0412 345 678" required><span class="err">Please enter the number I can WhatsApp you on.</span></div>
-          </div>
-          <div class="form-row">
             <div class="field"><label for="f-email">Email</label><input id="f-email" name="email" type="email" autocomplete="email" inputmode="email" required><span class="err">Please enter a valid email address.</span></div>
+          </div>
+          <div class="field"><label for="f-phone">WhatsApp number</label>
+            <div class="tel">
+              <select id="f-code" name="code" aria-label="Country code" autocomplete="tel-country-code">${DIAL.map(([code, place]) => `<option value="${code}"${code === '61' ? ' selected' : ''}>+${code} ${esc(place)}</option>`).join('')}<option value="other">Other country</option></select>
+              <input id="f-phone" name="phone" type="tel" autocomplete="tel-national" inputmode="tel" placeholder="412 345 678" required>
+            </div>
+            <span class="err">Please enter the number I can WhatsApp you on.</span></div>
+          <div class="form-row">
             <div class="field"><label for="f-type">Type of event</label><select id="f-type" name="type" required><option value="">Choose one</option>${opt(c.eventTypes || [])}</select><span class="err">Please choose the type of event.</span></div>
-          </div>
-          <div class="form-row">
             <div class="field"><label for="f-date">Event date</label><input id="f-date" name="date" type="date" required><span class="err">Please pick your date.</span></div>
-            <div class="field"><label for="f-time">Start time <span class="opt">(optional)</span></label><input id="f-time" name="time" type="time"><span class="err"></span></div>
           </div>
           <div class="form-row">
+            <div class="field"><label for="f-time">Start time <span class="opt">(optional)</span></label><input id="f-time" name="time" type="time"><span class="err"></span></div>
             <div class="field"><label for="f-hours">How long do you need me?</label><select id="f-hours" name="hours">${opt(Object.keys(LENGTHS))}</select></div>
-            <div class="field"><label for="f-guests">Guests</label><select id="f-guests" name="guests">${opt(['Not sure yet', 'Under 50', '50 to 100', '100 to 200', '200 to 400', 'More than 400'])}</select></div>
           </div>
-          <div class="field"><label for="f-venue">Venue or suburb <span class="opt">(optional)</span></label><input id="f-venue" name="venue" type="text" autocomplete="off" placeholder="Where is it happening?"></div>
+          <div class="form-row">
+            <div class="field"><label for="f-guests">Guests</label><select id="f-guests" name="guests">${opt(['Not sure yet', 'Under 50', '50 to 100', '100 to 200', '200 to 400', 'More than 400'])}</select></div>
+            <div class="field"><label for="f-venue">Venue or suburb <span class="opt">(optional)</span></label><input id="f-venue" name="venue" type="text" autocomplete="off" placeholder="Where is it happening?"></div>
+          </div>
           <div class="field"><span class="label" id="l-langs">Languages you'd like</span>
             <div class="checks" role="group" aria-labelledby="l-langs">${LANGS.map((l) => `<label class="check"><input type="checkbox" name="langs" value="${l}"${l === 'English' ? ' checked' : ''}><span>${l}</span></label>`).join('')}
             <label class="check"><input type="checkbox" name="kids" value="yes"><span>${icon('balloon')}Kids will be there</span></label></div>
@@ -799,6 +827,12 @@
     });
     dateInput.addEventListener('change', () => choose(dateInput.value, true));
     form.elements.hours.addEventListener('change', () => clearError('time'));
+    // The hint inside the number box follows the country that is picked.
+    form.elements.code.addEventListener('change', () => {
+      const code = form.elements.code.value;
+      form.elements.phone.placeholder = code === '61' ? '412 345 678' : code === 'other' ? '+ country code and number' : 'Your number';
+      clearError('phone');
+    });
 
     // carry over ?type= and ?date= from other pages
     const q = new URLSearchParams(location.search);
@@ -817,7 +851,7 @@
     const data = () => {
       const f = form.elements;
       return {
-        name: f.name.value.trim(), phone: f.phone.value.trim(), email: f.email.value.trim(),
+        name: f.name.value.trim(), phone: fullPhone(f.code.value, f.phone.value), email: f.email.value.trim(),
         type: f.type.value, date: f.date.value, time: f.time.value, hours: f.hours.value,
         guests: f.guests.value, venue: f.venue.value.trim(),
         langs: $$('input[name="langs"]:checked', form).map((x) => x.value),
@@ -832,9 +866,15 @@
         fld.classList.toggle('has-error', !ok);
         if (!ok) { if (msg) $('.err', fld).textContent = msg; bad.push(el); }
       };
+      // The number needs its country code: picked beside it, or typed in full.
       const phone = digits(d.phone);
+      let wrong = '';
+      if (!d.phone) wrong = 'Please type your full number, starting with + and your country code.';
+      else if (phone.length < 8 || phone.length > 15) wrong = 'Please enter the number I can WhatsApp you on.';
+      else if (phone.startsWith('61') && phone.length !== 11) wrong = 'Australian numbers have 9 digits after +61 (10 with the 0 in front). Please check yours.';
+      else if (phone.startsWith('91') && phone.length !== 12) wrong = 'Indian numbers have 10 digits after +91. Please check yours.';
       mark('name', d.name.length > 1);
-      mark('phone', phone.length >= 8 && phone.length <= 15);
+      mark('phone', !wrong, wrong);
       mark('email', /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(d.email));
       mark('type', !!d.type);
       const dateOk = /^\d{4}-\d{2}-\d{2}$/.test(d.date) && parseDate(d.date) >= today;

@@ -522,7 +522,12 @@ main:empty::before { content: ""; display: block; width: 34px; height: 34px; mar
 .footer-contact .ic { color: var(--marigold); }
 .footer-bottom { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.6rem 2rem; margin-top: 3rem; padding-top: 1.5rem; border-top: 1px solid rgba(255, 255, 255, 0.1); font-size: 0.86rem; color: rgba(255, 248, 238, 0.55); }
 .footer-langs { font-family: var(--display); font-size: 1.05rem; color: rgba(255, 248, 238, 0.8); }
-@media (max-width: 760px) { .footer-grid { grid-template-columns: 1fr 1fr; } .footer-grid > :first-child { grid-column: 1 / -1; } }
+/* On a phone the contact column gets the larger share, enough for the
+   Instagram name on one line. minmax(0, ...) lets both columns shrink, where
+   plain "1fr" refused to and ran the footer a few pixels past the edge of the
+   narrowest phones; those get one column instead. */
+@media (max-width: 760px) { .footer-grid { grid-template-columns: minmax(0, 0.75fr) minmax(0, 1.25fr); gap: 2rem 0.8rem; } .footer-grid > :first-child { grid-column: 1 / -1; } .footer-contact a { overflow-wrap: anywhere; } }
+@media (max-width: 350px) { .footer-grid { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- booking page ---------- */
 .book-grid { display: grid; grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr); gap: clamp(1.4rem, 3.5vw, 2.6rem); align-items: start; }
@@ -578,6 +583,12 @@ main:empty::before { content: ""; display: block; width: 34px; height: 34px; mar
 .input, .field input[type="text"], .field input[type="email"], .field input[type="tel"], .field input[type="date"], .field input[type="time"], .field input[type="url"], .field input[type="number"], .field select, .field textarea { width: 100%; min-height: 3rem; padding: 0.7rem 0.95rem; border: 1.5px solid rgba(35, 16, 43, 0.2); border-radius: 12px; background: var(--paper); transition: border-color 0.15s, box-shadow 0.15s; -webkit-appearance: none; appearance: none; }
 .field select { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2323102b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E"); background-repeat: no-repeat; background-position: right 0.8rem center; background-size: 18px; padding-right: 2.4rem; }
 .field textarea { min-height: 7.5rem; resize: vertical; line-height: 1.5; }
+/* Country code and number side by side on a line of their own. The code takes
+   about a third, enough for "+61" on the narrowest phone, and the number keeps
+   the rest. */
+.tel { display: flex; gap: 0.5rem; }
+.field .tel select { flex: none; width: clamp(5.4rem, 36%, 11.5rem); padding-left: 0.8rem; padding-right: 2rem; background-position: right 0.6rem center; text-overflow: ellipsis; }
+.field .tel input { flex: 1; min-width: 0; padding-left: 0.75rem; padding-right: 0.75rem; }
 .field input:hover, .field select:hover, .field textarea:hover { border-color: rgba(35, 16, 43, 0.45); }
 .field input:focus, .field select:focus, .field textarea:focus { outline: none; border-color: var(--rani); box-shadow: 0 0 0 4px rgba(194, 24, 91, 0.14); }
 .field.has-error input, .field.has-error select, .field.has-error textarea { border-color: #c62828; }

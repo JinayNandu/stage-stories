@@ -21,7 +21,7 @@ my $root = File::Spec->rel2abs(dirname(dirname(__FILE__)));
 my $SITE_URL = 'https://jinaynandu.github.io/stage-stories/';
 
 # Bump when site.css or site.js change, so browsers fetch the new copy.
-my $VERSION = '4';
+my $VERSION = '5';
 
 my @pages = (
   { file => 'index.html', page => 'home',
