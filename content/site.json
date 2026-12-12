@@ -20,7 +20,7 @@
     "listed": false
   },
   "enquiries": {
-    "endpoint": ""
+    "endpoint": "https://script.google.com/macros/s/AKfycbwKGP6MxQOH7n_t8y7zVZyC29u52jMqGDtmfxk5hQcw69EsTRc6JrsM90JmDWA5rm3I/exec"
   },
   "eventTypes": [
     "Wedding & sangeet",
