@@ -447,14 +447,31 @@ main:empty::before { content: ""; display: block; width: 34px; height: 34px; mar
 
 /* ---------- testimonials ---------- */
 .quote-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.2rem; align-items: start; }
-.quote-cols { columns: 3 300px; column-gap: 1.2rem; }
-.quote-cols .quote { break-inside: avoid; margin-bottom: 1.2rem; }
+/* Written testimonials sit in even rows, three across. When the number does
+   not divide by three, the last row (or the last two) holds two wider cards
+   instead, so a card is never left on its own beside an empty gap: four cards
+   make two rows of two, five make three and two, seven make three, two, two. */
+.quote-cols { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 1.2rem; }
+.quote-cols > .quote { grid-column: span 2; display: flex; flex-direction: column; }
+.quote-cols > .quote figcaption { margin-top: auto; padding-top: 1.4rem; }
+.quote-cols > :nth-child(3n + 1):nth-last-child(2), .quote-cols > :nth-child(3n + 2):last-child,
+.quote-cols > :nth-child(3n + 1):nth-last-child(4), .quote-cols > :nth-child(3n + 2):nth-last-child(3),
+.quote-cols > :nth-child(3n):nth-last-child(2), .quote-cols > :nth-child(3n + 1):last-child { grid-column: span 3; }
+/* Narrower screens: two across, with an odd last card running full width; then
+   one across. The wide layout above is the default and these only ever narrow
+   it, so no window width falls between two rules. ":nth-child(n)" matches
+   every card; it is there to outrank the rules above. */
+@media (max-width: 999px) {
+  .quote-cols > .quote:nth-child(n) { grid-column: span 3; }
+  .quote-cols > .quote:nth-child(odd):last-child { grid-column: span 6; }
+}
+@media (max-width: 640px) { .quote-cols > .quote:nth-child(n) { grid-column: span 6; } }
 .quote { position: relative; margin: 0; padding: clamp(1.5rem, 2.6vw, 2.1rem); border-radius: var(--radius); background: var(--paper); box-shadow: var(--shadow-sm); }
 .quote:nth-child(3n + 2) { background: var(--cream-2); box-shadow: none; }
 .quote:nth-child(3n) { background: var(--blush); box-shadow: none; }
 .bg-paper .quote:nth-child(3n + 1) { background: var(--cream); box-shadow: none; }
 .quote-mark { width: 38px; height: 30px; color: var(--marigold-deep); margin-bottom: 1rem; }
-.quote blockquote { margin: 0; font-family: var(--display); font-size: 1.24rem; line-height: 1.42; font-weight: 440; letter-spacing: -0.005em; color: var(--ink); font-variation-settings: "SOFT" 60; }
+.quote blockquote { margin: 0; font-family: var(--display); font-size: 1.24rem; line-height: 1.42; font-weight: 440; letter-spacing: -0.005em; color: var(--ink); font-variation-settings: "SOFT" 60; text-wrap: pretty; }
 .quote figcaption { display: flex; align-items: center; gap: 0.8rem; margin-top: 1.4rem; }
 .avatar { width: 44px; height: 44px; border-radius: 50%; flex: none; display: grid; place-items: center; background: var(--plum); color: var(--marigold); font-family: var(--display); font-weight: 560; font-size: 1.1rem; overflow: hidden; }
 .avatar img { width: 100%; height: 100%; object-fit: cover; }
@@ -464,7 +481,7 @@ main:empty::before { content: ""; display: block; width: 34px; height: 34px; mar
 .quote .chip-sample { position: absolute; right: 1rem; top: 1rem; }
 .quote-tags { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-top: 1rem; }
 .quote-big { padding: clamp(2rem, 5vw, 4rem); background: var(--plum) !important; color: var(--cream); border-radius: calc(var(--radius) + 6px); overflow: hidden; }
-.quote-big blockquote { font-size: clamp(1.5rem, 3.4vw, 2.5rem); line-height: 1.25; color: var(--cream); max-width: 24em; }
+.quote-big blockquote { font-size: clamp(1.5rem, 3.4vw, 2.5rem); line-height: 1.25; color: var(--cream); max-width: 24em; text-wrap: balance; }
 .quote-big .quote-mark { width: 56px; height: 44px; color: var(--marigold); }
 .quote-big .quote-who span { color: rgba(255, 248, 238, 0.7); }
 .quote-big .avatar { background: var(--marigold); color: var(--ink); }
