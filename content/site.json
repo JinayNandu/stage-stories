@@ -777,10 +777,10 @@
   "testimonials": [
     {
       "id": "t-video-1",
-      "quote": "",
-      "name": "",
-      "role": "",
-      "eventType": "",
+      "quote": "It's definitely one of the best decisions that we made… it just made our special day even more magical.",
+      "name": "Soumya",
+      "role": "Bride",
+      "eventType": "Wedding & sangeet",
       "date": "",
       "photo": null,
       "featured": true,
@@ -789,7 +789,7 @@
         "src": "media/uploads/2026/12/testimonial-01-poster.jpg",
         "w": 480,
         "h": 848,
-        "alt": "A client speaking to camera"
+        "alt": "Soumya speaking to camera"
       }
     },
     {
