@@ -78,10 +78,28 @@ Google*. It is the last item on the "Customise your site" list.
    access tokens > **Fine-grained tokens** > Generate new token.
    Repository access: *Only select repositories* > this one.
    Permissions: *Contents* > **Read and write**. Nothing else.
-2. Open `/admin/` on the live site and paste the key. Under *Contact details &
-   settings > Use another device* there is a sign-in link to send to her phone.
+2. Open `/admin/` on the live site and paste the key. Under *Password &
+   devices > Use another device* there is a sign-in link to send to her phone.
    The key can change this one site and nothing else; if a phone is lost,
    delete the token on GitHub and make a new one.
+
+### The password
+
+Once a device has been signed in, the update page asks for a password each
+time it is opened there, and again after 15 minutes away.
+
+- Every device starts with the starter password in `admin/config.js`
+  (`password`). Juhi chooses her own under *Password & devices*; that is kept
+  on that device only, so a second device has its own.
+- The password is a second lock on top of the sign-in link, not a replacement
+  for it. The keys are stored on the device scrambled with the password, and a
+  device that was never signed in has nothing for a password to open. That is
+  deliberate: the page is public, so a short password on its own would let in
+  anyone who guessed it.
+- Forgotten password: open the sign-in link again. It lets her in and puts
+  that device back on the starter password.
+- *Lock now* closes the page until the password is typed; *Sign out of this
+  device* removes the keys from it altogether.
 
 ### When the site gets its own domain
 
@@ -114,8 +132,8 @@ email or Instagram on the visitor's side. The request is posted to Juhi's
   switched on, and cannot send.
 - The inbox's address is in `content/site.json` (`enquiries.endpoint`). The
   key that opens it stays on each device and travels in the sign-in link, so
-  after setting up, send Juhi a fresh link (*Contact details & settings > Use
-  another device*).
+  after setting up, send Juhi a fresh link (*Password & devices > Use another
+  device*).
 - If `admin/inbox.gs.txt` changes, copy the code again from the set-up screen,
   paste it over the old code in the Google project, and publish it with
   Deploy > Manage deployments > edit > New version, so the address stays the

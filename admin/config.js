@@ -12,4 +12,10 @@ window.STAGE_ADMIN = {
   // Who each save is recorded as. GitHub's no-reply address for the account
   // that owns the repository, so no personal email appears in its history.
   author: { name: 'Stage Stories update page', email: '92159286+JinayNandu@users.noreply.github.com' },
+  // The password every device opens with straight after it is signed in with
+  // the private sign-in link; the owner then chooses her own on that device
+  // (Password & devices). It is public, like the rest of this file, and that
+  // is fine: it opens nothing on a device that has not been given the keys by
+  // the sign-in link first.
+  password: 'Juhi',
 };

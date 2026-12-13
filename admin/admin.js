@@ -23,8 +23,14 @@
   'use strict';
 
   const ROOT = new URL('../', document.currentScript.src).href; // the site root
-  const KEY = 'stagestories.admin.key';
-  const INBOX = 'stagestories.admin.inbox'; // the key to the enquiry inbox, on this device only
+  // Where things are kept in this browser (see "keys" further down).
+  const VAULT = 'stagestories.admin.vault';     // the access key and the inbox key, locked with this device's password
+  const STARTER = 'stagestories.admin.starter'; // present while that password is still the one every device starts with
+  const OPEN = 'stagestories.admin.open';       // the unlocked keys, for this tab only
+  const AWAY = 'stagestories.admin.away';       // when this tab was last put aside
+  const KEY = 'stagestories.admin.key';         // earlier versions kept the access key here with no lock on it
+  const INBOX = 'stagestories.admin.inbox';     // the inbox key: unlocked here only on the preview server
+  const AWAY_LIMIT = 15 * 60 * 1000;            // put aside for longer than this, the page asks for the password again
   const LANGS = ['English', 'Hindi', 'Gujarati'];
   const app = document.getElementById('app');
   // trail: the screens visited, oldest first, so Back returns to the one you
@@ -280,6 +286,122 @@
     }
     c.branch = c.branch || 'main';
     return c.owner && c.repo ? c : null;
+  }
+
+  /* ------------------------------------------------------------------- keys */
+  // This page needs two keys: the access key that saves the site, and the key
+  // to the enquiry inbox. They are kept on this device locked with a password:
+  // what is stored is scrambled, and only the password turns it back. Once the
+  // password has been typed the keys stay open for this tab, until it is closed
+  // or put aside for a quarter of an hour.
+  //
+  // The password is a second lock, not a replacement for the private sign-in
+  // link. A device has to be given the keys by that link once before there is
+  // anything for a password to open. That is deliberate: this page is on the
+  // public internet, so a short password on its own would let in anyone who
+  // guessed it. A newly signed-in device starts with the starter password from
+  // config.js, and the owner changes it under "Password & devices".
+  //
+  // On the preview server there is no access key and nothing is locked; the
+  // inbox key is kept as it always was, so the enquiry screens can be tried.
+  const K = { key: '', inbox: '', bits: null, salt: null, locked: false };
+  const starterPassword = () => String((window.STAGE_ADMIN || {}).password || 'Juhi');
+  const usingStarter = () => K.locked && localStorage.getItem(STARTER) === '1';
+  const b64 = (bytes) => btoa(String.fromCharCode(...new Uint8Array(bytes)));
+  const unb64 = (text) => Uint8Array.from(atob(text), (ch) => ch.charCodeAt(0));
+  const tabNote = () => JSON.stringify({ key: K.key, inbox: K.inbox, bits: b64(K.bits), salt: b64(K.salt) });
+
+  // Turns a password into the 256 bits that lock and unlock the keys. Slow on
+  // purpose (a quarter of a million rounds), so guesses cannot be tried quickly.
+  async function bitsFrom(password, salt) {
+    const base = await crypto.subtle.importKey('raw', new TextEncoder().encode(password), 'PBKDF2', false, ['deriveBits']);
+    return new Uint8Array(await crypto.subtle.deriveBits({ name: 'PBKDF2', hash: 'SHA-256', salt, iterations: 250000 }, base, 256));
+  }
+
+  // Writes the keys back to this device after one of them changes.
+  async function keep() {
+    if (!K.locked) { // the preview server
+      if (K.inbox) localStorage.setItem(INBOX, K.inbox); else localStorage.removeItem(INBOX);
+      return;
+    }
+    const iv = crypto.getRandomValues(new Uint8Array(12));
+    const aes = await crypto.subtle.importKey('raw', K.bits, 'AES-GCM', false, ['encrypt']);
+    const data = await crypto.subtle.encrypt({ name: 'AES-GCM', iv }, aes, new TextEncoder().encode(JSON.stringify({ key: K.key, inbox: K.inbox })));
+    localStorage.setItem(VAULT, JSON.stringify({ v: 1, salt: b64(K.salt), iv: b64(iv), data: b64(data) }));
+    sessionStorage.setItem(OPEN, tabNote());
+  }
+
+  // Locks the keys with a password: a new sign-in, or a change of password.
+  async function lockWith(password, keys, starter) {
+    const salt = crypto.getRandomValues(new Uint8Array(16));
+    const bits = await bitsFrom(password, salt);
+    Object.assign(K, { key: keys.key, inbox: keys.inbox || '', bits, salt, locked: true });
+    await keep();
+    if (starter) localStorage.setItem(STARTER, '1'); else localStorage.removeItem(STARTER);
+    sessionStorage.removeItem(AWAY);
+    // Earlier versions kept both keys here with no lock on them.
+    localStorage.removeItem(KEY);
+    localStorage.removeItem(INBOX);
+  }
+
+  // Opens the locked keys with a password. False when it is the wrong one.
+  async function openWith(password) {
+    try {
+      const v = JSON.parse(localStorage.getItem(VAULT));
+      const salt = unb64(v.salt);
+      const bits = await bitsFrom(password, salt);
+      const aes = await crypto.subtle.importKey('raw', bits, 'AES-GCM', false, ['decrypt']);
+      const keys = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({ name: 'AES-GCM', iv: unb64(v.iv) }, aes, unb64(v.data))));
+      Object.assign(K, { key: keys.key, inbox: keys.inbox || '', bits, salt, locked: true });
+      sessionStorage.setItem(OPEN, tabNote());
+      sessionStorage.removeItem(AWAY);
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // The keys this tab already has open, unless it was put aside for too long.
+  function stillOpen() {
+    try {
+      const away = Number(sessionStorage.getItem(AWAY) || 0);
+      sessionStorage.removeItem(AWAY);
+      if (away && Date.now() - away > AWAY_LIMIT) { sessionStorage.removeItem(OPEN); return false; }
+      const o = JSON.parse(sessionStorage.getItem(OPEN));
+      if (!o || !o.key) return false;
+      Object.assign(K, { key: o.key, inbox: o.inbox || '', bits: unb64(o.bits), salt: unb64(o.salt), locked: true });
+      return true;
+    } catch {
+      return false;
+    }
+  }
+
+  // Closes the keys in this tab; the password opens them again.
+  function lockNow() {
+    sessionStorage.removeItem(OPEN);
+    sessionStorage.removeItem(AWAY);
+    location.reload();
+  }
+
+  // Signing out: this device forgets the keys altogether.
+  function forgetKeys() {
+    for (const k of [VAULT, STARTER, KEY, INBOX]) localStorage.removeItem(k);
+    sessionStorage.removeItem(OPEN);
+    sessionStorage.removeItem(AWAY);
+    Object.assign(K, { key: '', inbox: '', bits: null, salt: null, locked: false });
+  }
+
+  // Notes when the tab is put aside, and locks it if it comes back too late.
+  // Typing that has not been saved is never thrown away: the lock waits.
+  function watchAway() {
+    const mark = () => { if (K.locked) sessionStorage.setItem(AWAY, String(Date.now())); };
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') { mark(); return; }
+      const away = Number(sessionStorage.getItem(AWAY) || 0);
+      sessionStorage.removeItem(AWAY);
+      if (K.locked && away && Date.now() - away > AWAY_LIMIT && !S.dirty) lockNow();
+    });
+    window.addEventListener('pagehide', mark);
   }
 
   async function commit({ message, mutate, files = [], removed = [], quiet = false }) {
@@ -824,6 +946,7 @@
   function checklist(c) {
     const list = [];
     const samples = (k) => (c[k] || []).filter((x) => x.sample).length;
+    if (usingStarter()) list.push({ text: 'This device still opens with the starter password. Choose your own.', href: '#/access' });
     if (!inboxAt()) list.push({ text: 'Connect your enquiry inbox. Until then the form on your Contact me page cannot send.', href: '#/enquiries/setup' });
     if (!c.home || !c.home.heroImage) list.push({ text: 'Add your photo to the top of the home page.', href: '#/pages/home' });
     if (!c.launch || !c.launch.copyReviewed) list.push({ text: 'The About page is a first draft written for you. Make it yours.', href: '#/pages/about' });
@@ -881,7 +1004,8 @@
       h('nav', { class: 'menu' },
         row('#/pages/services', 'tag', PAGES.services.title, PAGES.services.sub),
         row('#/pages', 'text', 'Words & photos on each page', 'Home, About, What I bring, FAQ'),
-        row('#/settings', 'cog', 'Contact details & settings', 'What your site says about reaching you')));
+        row('#/settings', 'cog', 'Contact details & settings', 'What your site says about reaching you'),
+        row('#/access', 'lock', 'Password & devices', 'Change your password, lock this page, add a device')));
   }
 
   function listScreen(col) {
@@ -1133,7 +1257,7 @@
   // The inbox's address is in content/site.json; the key that opens it is kept
   // on this device only and travels inside the sign-in link.
   const inboxAt = () => String((((S.content || {}).enquiries) || {}).endpoint || '');
-  const inboxKey = () => localStorage.getItem(INBOX) || '';
+  const inboxKey = () => K.inbox;
   const INBOX_SAYS = {
     key: 'This device has the wrong key for your enquiry inbox.',
     gone: 'That request is no longer in your inbox.',
@@ -1406,7 +1530,8 @@
         busy(true, 'Checking…');
         try {
           await inbox('ping', {}, inboxAt(), key);
-          localStorage.setItem(INBOX, key);
+          K.inbox = key;
+          await keep();
           busy(false);
           route();
         } catch (err) {
@@ -1416,7 +1541,7 @@
         }
       } },
       h('h2', { style: 'font-size:1.4rem;margin-bottom:.6rem' }, 'Link this device'),
-      h('p', {}, 'Your requests are private, so each device needs the inbox key once. The easy way: on the device where the inbox was set up, open Contact details & settings, choose "Use another device", and send yourself the new sign-in link.'),
+      h('p', {}, 'Your requests are private, so each device needs the inbox key once. The easy way: on the device where the inbox was set up, open Password & devices, choose "Use another device", and send yourself the new sign-in link.'),
       h('div', { class: 'field', style: 'margin:1rem 0' }, h('label', { for: 'inbox-key' }, 'Or paste the inbox key'), input),
       msg,
       h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Link this device')));
@@ -1452,7 +1577,7 @@
       // One key per inbox: made the first time, then reused, so pasting the
       // code again later never locks other devices out.
       let key = inboxKey();
-      if (!key) { key = newKey(); localStorage.setItem(INBOX, key); }
+      if (!key) { key = newKey(); K.inbox = key; await keep(); }
       const plain = (s) => String(s).replace(/['\\\r\n]/g, '');
       code = code.replace("'__KEY__'", `'${key}'`).replace("'__EMAIL__'", `'${plain(to)}'`).replace("'__SITE__'", `'${plain(ROOT)}'`);
       codeBox.value = code;
@@ -1634,33 +1759,72 @@
         return { message: 'Update contact details and settings', mutate: (c) => SETTINGS.write(c, v) };
       },
     });
-    const main = app.querySelector('main');
-    const device = h('section', { class: 'card', style: 'margin-top:1.500rem' }, h('h3', { style: 'font-size:1.150rem;margin-bottom:.6rem' }, 'This device'));
-    if (S.store.live) {
-      // The link carries the access key and, once the enquiry inbox exists, its key too.
-      const link = `${location.origin}${location.pathname}#key=${encodeURIComponent(S.store.token)}${inboxKey() ? `&inbox=${encodeURIComponent(inboxKey())}` : ''}`;
-      const reveal = h('div', { hidden: true },
-        h('p', { class: 'notice bad', style: 'margin:.8rem 0' }, 'Anyone who has this link can change your site and read your enquiries. Only send it to yourself.'),
-        h('code', { class: 'code' }, link),
-        h('button', { type: 'button', class: 'btn btn-ghost btn-sm', style: 'margin-top:.6rem', onclick: async (e) => {
-          try { await navigator.clipboard.writeText(link); e.currentTarget.lastChild.textContent = 'Copied'; } catch { toast('Press and hold the link to copy it.'); }
-        } }, icon('copy'), 'Copy the link'));
-      device.append(
-        h('p', {}, `Unlocked. Your changes are saved to ${S.store.cfg.owner}/${S.store.cfg.repo} and appear on the site about a minute later.`),
-        h('div', { class: 'two' },
-          h('button', { type: 'button', class: 'btn btn-ghost btn-sm', onclick: () => { reveal.hidden = !reveal.hidden; } }, 'Use another device'),
-          h('button', { type: 'button', class: 'btn btn-danger btn-sm', onclick: () => {
-            if (!confirm('Lock the update page on this device?')) return;
-            localStorage.removeItem(KEY);
-            localStorage.removeItem(INBOX);
-            location.hash = '';
-            location.reload();
-          } }, icon('lock'), 'Lock this device')),
-        reveal);
-    } else {
-      device.append(h('p', {}, 'Test mode. You are on the preview server, so changes are written to the files on this computer and nothing is published.'));
+  }
+
+  // The password that opens this page on this device, and the devices that
+  // hold the keys. None of it is part of the site, so nothing here is saved
+  // to the site's files.
+  function accessScreen() {
+    if (!S.store.live) {
+      screen('Password & devices', '',
+        h('section', { class: 'card' },
+          h('p', {}, 'Test mode. You are on the preview server, so changes are written to the files on this computer and nothing is published. There are no keys here, so there is nothing to lock.')));
+      return;
     }
-    main.append(device);
+    const now = h('input', { id: 'pw-now', type: 'password', autocomplete: 'off' });
+    const next = h('input', { id: 'pw-new', type: 'password', autocomplete: 'new-password' });
+    const again = h('input', { id: 'pw-again', type: 'password', autocomplete: 'new-password' });
+    const msg = h('p', { class: 'notice bad', hidden: true });
+    const say = (text) => { msg.textContent = text || ''; msg.hidden = !text; };
+    const change = async (e) => {
+      e.preventDefault();
+      const was = now.value.trim();
+      const want = next.value.trim();
+      if (!was || !want || !again.value.trim()) return say('Fill in all three boxes.');
+      if (want.length < 6) return say('Choose a new password with at least 6 letters or numbers.');
+      if (want !== again.value.trim()) return say('The two new passwords are not the same.');
+      if (want === starterPassword()) return say('That is the starter password. Choose one of your own.');
+      busy(true, 'Changing your password…');
+      const keys = { key: K.key, inbox: K.inbox };
+      const right = await openWith(was);
+      if (right) await lockWith(want, keys, false);
+      busy(false);
+      if (!right) return say('The password you use now is not right. Capital letters count.');
+      toast('Password changed on this device.');
+      accessScreen();
+    };
+    // The link carries the access key and, once the enquiry inbox exists, its key too.
+    const link = `${location.origin}${location.pathname}#key=${encodeURIComponent(K.key)}${inboxKey() ? `&inbox=${encodeURIComponent(inboxKey())}` : ''}`;
+    const reveal = h('div', { hidden: true },
+      h('p', { class: 'notice bad', style: 'margin:.8rem 0' }, 'Anyone who has this link can change your site and read your enquiries. Only send it to yourself. The new device will start with the starter password.'),
+      h('code', { class: 'code' }, link),
+      h('button', { type: 'button', class: 'btn btn-ghost btn-sm', style: 'margin-top:.6rem', onclick: async (e) => {
+        try { await navigator.clipboard.writeText(link); e.currentTarget.lastChild.textContent = 'Copied'; } catch { toast('Press and hold the link to copy it.'); }
+      } }, icon('copy'), 'Copy the link'));
+    screen('Password & devices', '',
+      h('form', { class: 'card access', onsubmit: change },
+        h('h3', {}, 'Your password'),
+        h('p', {}, 'This page asks for your password each time you open it on this device, and again when you come back after 15 minutes away.'),
+        usingStarter() ? h('p', { class: 'notice' }, 'This device still opens with the starter password. Choose your own now.') : null,
+        h('div', { class: 'field' }, h('label', { for: 'pw-now' }, 'The password you use now'), now),
+        h('div', { class: 'field' }, h('label', { for: 'pw-new' }, 'New password'), next, h('p', { class: 'hint' }, 'At least 6 letters or numbers. Capital letters count.')),
+        h('div', { class: 'field' }, h('label', { for: 'pw-again' }, 'New password again'), again),
+        msg,
+        h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, 'Save new password'),
+        h('p', { class: 'hint' }, 'The password belongs to this device. If you also use this page on another phone or laptop, change it there too.'),
+        h('p', { class: 'hint' }, 'Forgotten it? Open your private sign-in link again. That lets you in and puts the password on this device back to the starter one.')),
+      h('section', { class: 'card access' },
+        h('h3', {}, 'This device'),
+        h('p', {}, `Signed in. Your changes are saved to ${S.store.cfg.owner}/${S.store.cfg.repo} and appear on the site about a minute later.`),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-block', onclick: lockNow }, icon('lock'), 'Lock now'),
+        h('button', { type: 'button', class: 'btn btn-ghost btn-block', onclick: () => { reveal.hidden = !reveal.hidden; } }, 'Use another device'),
+        reveal,
+        h('button', { type: 'button', class: 'btn btn-danger btn-block', onclick: () => {
+          if (!confirm('Sign out on this device? You will need your private sign-in link to get back in.')) return;
+          forgetKeys();
+          location.hash = '';
+          location.reload();
+        } }, 'Sign out of this device')));
   }
 
   /* ------------------------------------------------------- lock and startup */
@@ -1697,10 +1861,44 @@
       if (e.status === 401) return 'That access key was not accepted. Check that you pasted all of it.';
       return e instanceof Fail ? e.message : 'That did not work. Please try again.';
     }
-    localStorage.setItem(KEY, token);
+    // A device that is already open (its old key stopped working) keeps its
+    // password; a device being set up starts with the starter one.
+    if (K.locked) { K.key = token; await keep(); } else await lockWith(starterPassword(), { key: token, inbox: K.inbox }, true);
     S.store = store;
     await start();
     return null;
+  }
+
+  // A device that already holds the keys: ask for the password that opens them.
+  function askPassword() {
+    const input = h('input', { id: 'pw', type: 'password', autocomplete: 'off', placeholder: 'Your password' });
+    const msg = h('p', { class: 'notice bad', hidden: true });
+    const btn = h('button', { class: 'btn btn-primary btn-block', type: 'submit' }, icon('lock'), 'Unlock');
+    app.replaceChildren(h('div', { class: 'lock' }, h('form', { class: 'card', onsubmit: async (e) => {
+      e.preventDefault();
+      const password = input.value.trim();
+      if (!password) return;
+      btn.disabled = true;
+      msg.hidden = true;
+      const right = await openWith(password);
+      btn.disabled = false;
+      if (!right) {
+        msg.textContent = 'That password is not right. Capital letters count.';
+        msg.hidden = false;
+        input.select();
+        return;
+      }
+      S.store = githubStore(repoConfig(), K.key);
+      await start();
+    } },
+    h('div', { class: 'seal' }, icon('lock')),
+    h('h1', {}, 'Update my site'),
+    h('p', {}, 'Type your password to open the update page on this device.'),
+    h('div', { class: 'field' }, h('label', { for: 'pw', class: 'sr-only' }, 'Password'), input),
+    msg, btn,
+    h('p', { class: 'note' }, 'Forgotten it? Open your private sign-in link again. That lets you in and puts the password on this device back to the starter one.'),
+    h('p', { class: 'note' }, h('a', { href: ROOT }, 'Back to the website')))));
+    input.focus();
   }
 
   function route() {
@@ -1738,6 +1936,7 @@
     if (a === 'enquiries') return b === 'setup' ? inboxSetup() : enquiriesScreen(b === 'confirmed' || b === 'closed' ? b : 'new');
     if (a === 'pages') return b ? pageScreen(b) : pagesScreen();
     if (a === 'settings') return settingsScreen();
+    if (a === 'access') return accessScreen();
     return dashboard();
   }
 
@@ -1746,16 +1945,19 @@
     try {
       S.content = await S.store.load();
     } catch (e) {
-      if (e.status === 401) { localStorage.removeItem(KEY); lock(e.message); return; }
+      // The access key has stopped working (they last a year). The password
+      // and the inbox key stay as they are; only a new access key is needed.
+      if (e.status === 401) { lock(e.message); return; }
       app.replaceChildren(h('div', { class: 'lock' }, h('div', { class: 'card' },
         h('h1', {}, 'Could not open your site'),
         h('p', {}, e instanceof Fail ? e.message : 'Something unexpected happened.'),
         h('button', { class: 'btn btn-primary btn-block', type: 'button', onclick: () => location.reload() }, 'Try again'),
-        S.store.live ? h('p', { class: 'note' }, h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); localStorage.removeItem(KEY); location.reload(); } }, 'Use a different access key')) : null)));
+        S.store.live ? h('p', { class: 'note' }, h('a', { href: '#', onclick: (ev) => { ev.preventDefault(); lock(); } }, 'Use a different access key')) : null)));
       return;
     }
     if (!S.wired) {
       S.wired = true;
+      watchAway();
       window.addEventListener('hashchange', route);
       window.addEventListener('beforeunload', (e) => { if (S.dirty) { e.preventDefault(); e.returnValue = ''; } });
     }
@@ -1765,22 +1967,46 @@
   async function boot() {
     // A sign-in link carries the keys after the # so they never reach a server:
     // #key=<access key>, and &inbox=<enquiry inbox key> once there is one.
+    const home = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname);
+    // The keys are never handled on an address that is not encrypted: go to
+    // the https one first, taking the whole address (and any link) along.
+    if (location.protocol === 'http:' && !home) { location.replace(`https:${location.href.slice(5)}`); return undefined; }
     const sign = new URLSearchParams(location.hash.slice(1));
-    if (sign.get('key')) {
-      localStorage.setItem(KEY, sign.get('key'));
-      if (sign.get('inbox')) localStorage.setItem(INBOX, sign.get('inbox'));
-      history.replaceState(null, '', location.pathname);
-    }
+    const link = sign.get('key') ? { key: sign.get('key'), inbox: sign.get('inbox') || '' } : null;
+    if (link) history.replaceState(null, '', location.pathname + location.search);
     // On the preview server the page saves to this computer. Adding ?github
     // to the address tries the real connection from here instead.
-    const here = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname) && !new URLSearchParams(location.search).has('github');
+    const here = home && !new URLSearchParams(location.search).has('github');
     const local = here && await fetch('/__local/ping', { cache: 'no-store' }).then((r) => r.ok).catch(() => false);
-    if (local) { S.store = localStore(); return start(); }
+    if (local) {
+      K.inbox = (link && link.inbox) || localStorage.getItem(INBOX) || '';
+      await keep();
+      S.store = localStore();
+      return start();
+    }
     const cfg = repoConfig();
-    const token = localStorage.getItem(KEY);
     if (!cfg) return lock('This site has not been connected to its storage yet.');
-    if (!token) return lock();
-    S.store = githubStore(cfg, token);
+    if (!(window.crypto && crypto.subtle)) {
+      app.replaceChildren(h('div', { class: 'lock' }, h('div', { class: 'card' },
+        h('h1', {}, 'Please update your browser'),
+        h('p', {}, 'This browser cannot keep your keys locked, so the update page will not open in it. Update it, or use Chrome, Safari, Edge or Firefox.'))));
+      return undefined;
+    }
+    const older = localStorage.getItem(KEY);
+    if (link) {
+      // The private link signs the device in, and is also the way back in when
+      // a password is forgotten: either way it starts with the starter password.
+      await lockWith(starterPassword(), link, true);
+    } else if (!localStorage.getItem(VAULT) && older) {
+      // Signed in before passwords existed: the keys move behind the starter
+      // password now, and it is asked for from the next visit on.
+      await lockWith(starterPassword(), { key: older, inbox: localStorage.getItem(INBOX) || '' }, true);
+    } else if (!localStorage.getItem(VAULT)) {
+      return lock();
+    } else if (!stillOpen()) {
+      return askPassword();
+    }
+    S.store = githubStore(cfg, K.key);
     return start();
   }
 
