@@ -1994,6 +1994,10 @@
     }
     const older = localStorage.getItem(KEY);
     if (link) {
+      // A link made before the enquiry inbox existed has no inbox key in it.
+      // Keep the one this device already holds, wherever it can still be read.
+      if (!link.inbox && localStorage.getItem(VAULT) && (stillOpen() || await openWith(starterPassword()))) link.inbox = K.inbox;
+      if (!link.inbox) link.inbox = localStorage.getItem(INBOX) || '';
       // The private link signs the device in, and is also the way back in when
       // a password is forgotten: either way it starts with the starter password.
       await lockWith(starterPassword(), link, true);
