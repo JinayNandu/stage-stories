@@ -213,13 +213,38 @@
 
   // A testimonial that is a video: its picture with a play button, and
   // whatever is known about who is speaking.
-  function videoQuote(t, i = 0) {
+  // "bare" leaves out the words under the picture, for where they are shown beside it instead.
+  function videoQuote(t, i = 0, bare = false) {
     const who = [t.role, t.eventType].filter(Boolean).join(' · ');
     const cover = t.cover && t.cover.src ? img(t.cover, { alt: t.cover.alt || '' }) : art('tile');
-    return `<figure class="quote quote-video reveal" style="--i:${i % 3}">
+    return `<figure class="quote quote-video${bare ? ' is-bare' : ''} reveal" style="--i:${i % 3}">
       <button type="button" class="vq-play" data-vt="${esc(t.id)}" aria-label="${esc(t.name ? `Play the video from ${t.name}` : 'Play the video testimonial')}">${cover}<span class="play">${icon('play')}</span></button>
-      ${t.quote ? `<blockquote>${rich(t.quote)}</blockquote>` : ''}
-      <figcaption><span class="quote-who"><b>${esc(t.name || 'In their own words')}</b><span>${esc(who || 'A client, on camera')}</span></span></figcaption>
+      ${bare ? '' : `${t.quote ? `<blockquote>${rich(t.quote)}</blockquote>` : ''}
+      <figcaption><span class="quote-who"><b>${esc(t.name || 'In their own words')}</b><span>${esc(who || 'A client, on camera')}</span></span></figcaption>`}
+    </figure>`;
+  }
+
+  // The panel beside a video on the Testimonials page. It only ever carries
+  // that speaker's own words: a line from the video once one has been written
+  // down (the testimonial's "What they said"), and until then an invitation to
+  // press play. Somebody else's testimonial must never sit here, because next
+  // to the picture it reads as what the person in the video said.
+  function videoWords(t) {
+    const who = [t.role, t.eventType].filter(Boolean).join(' · ');
+    const play = `<button class="btn btn-primary btn-sm" type="button" data-vt="${esc(t.id)}">${icon('play')}Play the video</button>`;
+    if (!t.quote) {
+      return `<div class="vq-words reveal">
+        <p class="eyebrow">Video testimonial</p>
+        <p class="vq-say">Hear it from ${esc(t.name || 'a client')}, in their own words.</p>
+        ${who ? `<p class="vq-who">${esc(who)}</p>` : ''}
+        ${play}
+      </div>`;
+    }
+    return `<figure class="quote quote-big vq-words reveal">
+      ${QUOTE_MARK}
+      <blockquote>${rich(t.quote)}</blockquote>
+      <figcaption><span class="quote-who"><b>${esc(t.name || 'A client')}</b><span>${esc(who || 'From the video')}</span></span></figcaption>
+      ${play}
     </figure>`;
   }
 
@@ -535,16 +560,19 @@
     const list = c.testimonials || [];
     const videos = list.filter((t) => t.video);
     const words = list.filter((t) => !t.video);
-    const big = words.find((t) => t.featured) || words[0];
+    // A video leads the page with its own words beside it, and the written
+    // ones follow as a group of their own. With no video, the first written
+    // one leads in large type.
+    const big = videos.length ? null : words.find((t) => t.featured) || words[0];
     const rest = words.filter((t) => t !== big);
-    // A video leads the page, beside the first written one; any more videos follow in a row.
     const lead = videos.length
-      ? `<div class="vq-lead">${videoQuote(videos[0])}${big ? quoteCard(big, 1, true) : ''}</div>${videos.length > 1 ? `<div class="vq-more">${videos.slice(1).map((t, i) => videoQuote(t, i)).join('')}</div>` : ''}`
+      ? `<div class="vq-lead">${videoQuote(videos[0], 0, true)}${videoWords(videos[0])}</div>${videos.length > 1 ? `<div class="vq-more">${videos.slice(1).map((t, i) => videoQuote(t, i)).join('')}</div>` : ''}`
       : big ? quoteCard(big, 0, true) : '<p class="empty">Testimonials are on their way.</p>';
     return `
     ${pageHero({ eyebrow: 'Testimonials', title: 'Kind words from *lovely* people', lead: 'The best part of the job is the message that arrives the morning after.' })}
     <section class="section" style="padding-top:clamp(.5rem,2vw,1.500rem)"><div class="wrap">
       ${lead}
+      ${videos.length && rest.length ? '<h2 class="vq-sub reveal">And in writing</h2>' : ''}
       ${rest.length ? `<div class="quote-cols" style="margin-top:1.200rem">${rest.map((t, i) => quoteCard(t, i)).join('')}</div>` : ''}
       <div class="notice reveal" style="margin-top:2rem;display:flex;flex-wrap:wrap;gap:.8rem 1.500rem;align-items:center;justify-content:space-between">
         <span><strong>Have I hosted your event?</strong> I would love to hear how it went.</span>
