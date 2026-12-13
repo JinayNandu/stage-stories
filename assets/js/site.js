@@ -211,6 +211,10 @@
     </a>`;
   }
 
+  // A quote shown in large type steps down a size as it gets longer, so a few
+  // sentences read comfortably instead of turning the panel into a wall of text.
+  const quoteSize = (q) => { const n = String(q || '').length; return n > 260 ? ' is-longer' : n > 150 ? ' is-long' : ''; };
+
   // A testimonial that is a video: its picture with a play button, and
   // whatever is known about who is speaking.
   // "bare" leaves out the words under the picture, for where they are shown beside it instead.
@@ -240,7 +244,7 @@
         ${play}
       </div>`;
     }
-    return `<figure class="quote quote-big vq-words reveal">
+    return `<figure class="quote quote-big vq-words${quoteSize(t.quote)} reveal">
       ${QUOTE_MARK}
       <blockquote>${rich(t.quote)}</blockquote>
       <figcaption><span class="quote-who"><b>${esc(t.name || 'A client')}</b><span>${esc(who || 'From the video')}</span></span></figcaption>
@@ -252,7 +256,7 @@
     if (t.video) return videoQuote(t, i);
     const initials = String(t.name || '').split(/[^A-Za-zÀ-￿]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '★';
     const who = [t.role, t.eventType].filter(Boolean).join(' · ');
-    return `<figure class="quote${big ? ' quote-big' : ''} reveal" style="--i:${i % 3}">
+    return `<figure class="quote${big ? ' quote-big' + quoteSize(t.quote) : ''} reveal" style="--i:${i % 3}">
       ${t.sample ? sampleChip() : ''}${QUOTE_MARK}
       <blockquote>${rich(t.quote)}</blockquote>
       <figcaption>
@@ -345,7 +349,14 @@
     const featured = pick(events.filter((e) => !e.sample));
     const live = (c.moments || []).filter((m) => !m.sample).slice(0, 4);
     const samples = pick(events);
-    const quotes = (c.testimonials || []).filter((t) => t.featured).slice(0, 3);
+    // Up to three featured testimonials, a video first. How the row is laid
+    // out depends on what is in it, so the cards always finish level: written
+    // ones alone sit in an even row; one video stands tall on the left with
+    // the written ones stacked beside it; otherwise three equal columns.
+    const kind = (c.testimonials || []).filter((t) => t.featured).slice(0, 3);
+    const quotes = [...kind.filter((t) => t.video), ...kind.filter((t) => !t.video)];
+    const onVideo = quotes.filter((t) => t.video).length;
+    const quoteRow = !onVideo ? 'quote-cols' : onVideo === 1 && quotes.length > 1 ? 'quote-grid is-bento' : 'quote-grid';
     const marquee = (h.marquee || []).map((w) => `<span>${esc(w)}</span>`).join('');
     return `
     <section class="hero"><div class="wrap hero-grid">
@@ -421,7 +432,7 @@
         ${head({ eyebrow: 'Kind words', title: 'What people say *afterwards*' })}
         <a class="link reveal" href="${esc(url('testimonials'))}">Read more ${icon('arrow')}</a>
       </div>
-      <div class="quote-grid">${quotes.map((t, i) => quoteCard(t, i)).join('')}</div>
+      <div class="${quoteRow}">${quotes.map((t, i) => quoteCard(t, i)).join('')}</div>
     </div></section>` : ''}
 
     ${ctaSection(c)}`;
