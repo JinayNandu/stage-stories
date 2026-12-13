@@ -403,7 +403,7 @@
       <div class="svc-grid${c.services.items.length === 4 ? ' is-four' : ''}" style="--cols:${c.services.items.length <= 5 ? c.services.items.length : Math.ceil(c.services.items.length / 2)}">${c.services.items.map((s, i) => `
         <a class="svc-card reveal" style="--i:${i % 4}" href="${esc(url('services'))}#${esc(s.id)}">
           <h3>${esc(s.name)}</h3><p>${esc(s.for || s.text)}</p>
-          <div class="svc-price"><span>${/\d/.test(s.price) ? 'from ' : ''}<b>${esc(s.price)}</b></span>${icon('arrow', 'ic-arrow')}</div>
+          <div class="svc-price"><span>${/\d/.test(s.price) ? 'from ' : ''}<b>${esc(s.price)}</b></span>${icon('arrow', 'ic-arrow')}${s.unit ? `<small>${esc(s.unit)}</small>` : ''}</div>
         </a>`).join('')}</div>
     </div></section>
 

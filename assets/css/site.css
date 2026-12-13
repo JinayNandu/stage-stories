@@ -383,8 +383,11 @@ main:empty::before { content: ""; display: block; width: 34px; height: 34px; mar
 .svc-card:hover { transform: translateY(-5px); box-shadow: var(--shadow); }
 .svc-card h3 { font-size: 1.3rem; margin-bottom: 0.5rem; }
 .svc-card p { color: var(--ink-2); font-size: 0.97rem; flex: 1; }
-.svc-card .svc-price { display: flex; align-items: baseline; justify-content: space-between; gap: 0.6rem; margin-top: 1.3rem; padding-top: 1rem; border-top: 1.5px dashed var(--line); font-size: 0.9rem; color: var(--ink-3); }
+.svc-card .svc-price { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0.1rem 0.6rem; margin-top: 1.3rem; padding-top: 1rem; border-top: 1.5px dashed var(--line); font-size: 0.9rem; color: var(--ink-3); }
 .svc-card .svc-price b { font-family: var(--display); font-size: 1.5rem; font-weight: 560; color: var(--ink); letter-spacing: -0.02em; }
+/* What the price covers ("up to 5 hours"), on a line of its own under the
+   price and the arrow, so it has the card's full width on a phone. */
+.svc-card .svc-price small { grid-column: 1 / -1; font-size: 0.86rem; color: var(--ink-3); }
 .svc-card .ic-arrow { color: var(--rani); transition: transform 0.2s var(--ease); }
 .svc-card:hover .ic-arrow { transform: translateX(4px); }
 
