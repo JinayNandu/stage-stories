@@ -367,6 +367,7 @@
         if (val && f.type === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(val)) return 'That email address does not look right.';
         if (val && f.type === 'url' && !/^https?:\/\/\S+$/i.test(val)) return 'Please paste the full link, starting with https://';
         if (val && f.type === 'month' && !/^\d{4}-\d{2}$/.test(val)) return 'Use the form 2026-10 (year, then month).';
+        if (val && f.test) return f.test(val);
         return null;
       },
     };
@@ -573,6 +574,9 @@
     { value: 'sparkle', label: 'Sparkle' }, { value: 'star', label: 'Star' }, { value: 'users', label: 'People' }, { value: 'calendar', label: 'Calendar' },
   ];
 
+  // A video is a YouTube or Instagram link, or a clip kept with the site (media/video/...).
+  const videoLink = (v) => (/^https?:\/\/\S+$/i.test(v) || /^media\/[\w.\/-]+\.(mp4|m4v|webm)$/i.test(v) ? null : 'Paste the full link, starting with https://');
+
   const F = {
     event: [
       { key: 'title', label: 'Event name', type: 'text', required: true, placeholder: "e.g. Priya & Arjun's sangeet" },
@@ -586,16 +590,18 @@
       { key: 'featured', label: 'Show on the home page', type: 'toggle', hint: 'The home page shows your three newest events that have this switched on.' },
     ],
     testimonial: [
-      { key: 'quote', label: 'What they said', type: 'textarea', rows: 5, required: true },
+      { key: 'quote', label: 'What they said', type: 'textarea', rows: 5, hint: 'In their own words. It can be left empty only when their video is added below.' },
       { key: 'name', label: 'Their name', type: 'text', required: true, placeholder: 'e.g. Priya & Arjun' },
       { key: 'role', label: 'Who they are (optional)', type: 'text', placeholder: 'e.g. Bride, or Events lead at a company' },
       { key: 'eventType', label: 'Type of event', type: 'select', options: types },
       { key: 'date', label: 'When (optional)', type: 'month' },
       { key: 'photo', label: 'Their photo (optional)', type: 'photo' },
+      { key: 'video', label: 'Their video (optional)', type: 'text', placeholder: 'https://', test: videoLink, hint: 'A YouTube or Instagram link to them talking about the event.' },
+      { key: 'cover', label: 'Picture shown before the video plays (optional)', type: 'photo' },
       { key: 'featured', label: 'Show on the home page', type: 'toggle', hint: 'The home page shows the first three that have this switched on.' },
     ],
     video: [
-      { key: 'url', label: 'Video link', type: 'url', required: true, placeholder: 'https://', hint: 'Paste a YouTube or Instagram link.' },
+      { key: 'url', label: 'Video link', type: 'text', required: true, placeholder: 'https://', test: videoLink, hint: 'Paste a YouTube or Instagram link.' },
       { key: 'caption', label: 'Caption (optional)', type: 'text' },
       { key: 'cover', label: 'Cover picture (optional)', type: 'photo', hint: 'Instagram videos have no preview picture of their own, so add one if you can.' },
     ],
@@ -692,7 +698,7 @@
           { key: 'points', label: 'Bullet points', type: 'lines' },
           { key: 'image', label: 'Photo', type: 'photo' },
         ] },
-        { key: 'items', label: 'The six short cards', type: 'list', titleKey: 'title', addLabel: 'Add a card', fields: [
+        { key: 'items', label: 'The short cards', type: 'list', titleKey: 'title', addLabel: 'Add a card', fields: [
           { key: 'title', label: 'Heading', type: 'text', required: true },
           { key: 'text', label: 'Text', type: 'textarea', rows: 3 },
           { key: 'icon', label: 'Little picture', type: 'select', options: ICONS, required: true },
@@ -714,17 +720,6 @@
         { key: 'foot', label: 'Closing line', type: 'text' },
       ],
     },
-    kids: {
-      title: 'Good with children', sub: 'The yellow band on the home page',
-      read: (c) => c.kids,
-      write: (c, v) => { c.kids = v; },
-      fields: [
-        { key: 'title', label: 'Heading', type: 'text', hint: STARS },
-        { key: 'text', label: 'Text', type: 'textarea', rows: 4 },
-        { key: 'points', label: 'Bullet points', type: 'lines' },
-        { key: 'image', label: 'Photo', type: 'photo' },
-      ],
-    },
     process: {
       title: 'How it works', sub: 'The steps from enquiry to event',
       read: (c) => ({ items: c.process }),
@@ -737,7 +732,7 @@
       ],
     },
     faq: {
-      title: 'Questions & answers', sub: 'Shown on the Services and Contact me pages',
+      title: 'Questions & answers', sub: 'Shown on the Services page',
       read: (c) => ({ items: c.faq }),
       write: (c, v) => { c.faq = v.items; },
       fields: [
@@ -784,8 +779,8 @@
     testimonials: {
       key: 'testimonials', title: 'Testimonials', one: 'testimonial', nameKey: 'name', fields: F.testimonial, icon: 'quote',
       sort: () => 0,
-      line: (t) => ({ title: t.name, sub: t.quote, media: t.photo }),
-      blank: () => ({ id: uid('t'), quote: '', name: '', role: '', eventType: '', date: isoOf(new Date()).slice(0, 7), photo: null, featured: true }),
+      line: (t) => ({ title: t.name || (t.video ? 'Video testimonial (add their name)' : ''), sub: t.quote || (t.video ? 'Video' : ''), media: t.photo || t.cover }),
+      blank: () => ({ id: uid('t'), quote: '', name: '', role: '', eventType: '', date: isoOf(new Date()).slice(0, 7), photo: null, video: '', cover: null, featured: true }),
     },
   };
 
@@ -837,7 +832,7 @@
     if (samples('events')) list.push({ text: `${plural(samples('events'), 'sample event is', 'sample events are')} showing. Add your own, then delete these.`, href: '#/events' });
     if (samples('moments')) list.push({ text: `${plural(samples('moments'), 'sample photo is', 'sample photos are')} in the gallery.`, href: '#/moments' });
     if (c.availability && c.availability.sample) list.push({ text: 'Your calendar has made-up bookings. Set your real dates.', href: '#/calendar' });
-    const stock = mediaIn([c.home, c.about, c.kids, c.bring]).filter((m) => m.sample).length;
+    const stock = mediaIn([c.home, c.about, c.bring]).filter((m) => m.sample).length;
     if (stock) list.push({ text: `${plural(stock, 'stock photo is', 'stock photos are')} still on your pages.`, href: '#/pages' });
     if (!c.launch || !c.launch.listed) list.push({ text: 'Your site is hidden from Google while it is a draft. Switch "Show my site on Google" on when it is ready.', href: '#/settings' });
     return list;
@@ -939,6 +934,7 @@
       onSave() {
         const ctx = saveCtx(form.controls[col.nameKey].get());
         const item = form.get(ctx);
+        if (col.key === 'testimonials' && !item.quote && !item.video) { toast('Add what they said, or their video.', 'bad'); return null; }
         delete item.sample;
         return {
           message: `${isNew ? 'Add' : 'Update'} ${col.one}: ${item[col.nameKey]}`, files: ctx.files, removed: ctx.removed,
@@ -1611,7 +1607,7 @@
   function pagesScreen() {
     screen('Words & photos', '',
       h('p', { class: 'intro' }, 'Choose the part of the site you want to change.'),
-      h('nav', { class: 'menu' }, ['home', 'about', 'bring', 'langs', 'kids', 'services', 'process', 'faq'].map((k) => row(`#/pages/${k}`, 'text', PAGES[k].title, PAGES[k].sub))));
+      h('nav', { class: 'menu' }, ['home', 'about', 'bring', 'langs', 'services', 'process', 'faq'].map((k) => row(`#/pages/${k}`, 'text', PAGES[k].title, PAGES[k].sub))));
   }
 
   function pageScreen(key) {

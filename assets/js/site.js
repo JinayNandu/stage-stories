@@ -105,7 +105,9 @@
       ? ` srcset="${esc(small)} ${m.tw || 640}w, ${esc(full)} ${m.w || 1400}w" sizes="${o.sizes || '(min-width: 900px) 40vw, 92vw'}"`
       : '';
     const dims = m.w && m.h ? ` width="${m.w}" height="${m.h}"` : '';
-    return `<img src="${esc(o.full ? full : small || full)}"${set}${dims} alt="${esc(o.alt ?? m.alt ?? '')}" loading="${o.eager ? 'eager' : 'lazy'}" decoding="async"${o.cls ? ` class="${o.cls}"` : ''}>`;
+    // "focus" says which part of a photo to keep in view where a frame crops it ("80% 40%").
+    const focus = m.focus && !o.full && /^[\d.]+% [\d.]+%$/.test(m.focus) ? ` style="object-position:${m.focus}"` : '';
+    return `<img src="${esc(o.full ? full : small || full)}"${set}${dims} alt="${esc(o.alt ?? m.alt ?? '')}" loading="${o.eager ? 'eager' : 'lazy'}" decoding="async"${o.cls ? ` class="${o.cls}"` : ''}${focus}>`;
   }
 
   // Drawn stand-ins, used wherever a photo has not been added yet.
@@ -188,6 +190,8 @@
     }
     m = s.match(/instagram\.com\/(?:[\w.]+\/)?(reels?|p|tv)\/([\w-]+)/);
     if (m) return { kind: 'instagram', embed: `https://www.instagram.com/${m[1] === 'reels' ? 'reel' : m[1]}/${m[2]}/embed/`, poster: '', wide: false };
+    // A clip kept with the site itself (media/video/...mp4) plays in the page's own player.
+    if (/\.(mp4|m4v|webm)(?:[?#].*)?$/i.test(s)) return { kind: 'file', src: url(s), poster: '', wide: false };
     return /^https?:\/\//i.test(s) ? { kind: 'link', href: s } : null;
   }
 
@@ -207,7 +211,20 @@
     </a>`;
   }
 
+  // A testimonial that is a video: its picture with a play button, and
+  // whatever is known about who is speaking.
+  function videoQuote(t, i = 0) {
+    const who = [t.role, t.eventType].filter(Boolean).join(' · ');
+    const cover = t.cover && t.cover.src ? img(t.cover, { alt: t.cover.alt || '' }) : art('tile');
+    return `<figure class="quote quote-video reveal" style="--i:${i % 3}">
+      <button type="button" class="vq-play" data-vt="${esc(t.id)}" aria-label="${esc(t.name ? `Play the video from ${t.name}` : 'Play the video testimonial')}">${cover}<span class="play">${icon('play')}</span></button>
+      ${t.quote ? `<blockquote>${rich(t.quote)}</blockquote>` : ''}
+      <figcaption><span class="quote-who"><b>${esc(t.name || 'In their own words')}</b><span>${esc(who || 'A client, on camera')}</span></span></figcaption>
+    </figure>`;
+  }
+
   function quoteCard(t, i = 0, big = false) {
+    if (t.video) return videoQuote(t, i);
     const initials = String(t.name || '').split(/[^A-Za-zÀ-￿]+/).filter(Boolean).slice(0, 2).map((w) => w[0]).join('').toUpperCase() || '★';
     const who = [t.role, t.eventType].filter(Boolean).join(' · ');
     return `<figure class="quote${big ? ' quote-big' : ''} reveal" style="--i:${i % 3}">
@@ -267,7 +284,7 @@
       <div class="footer-grid">
         <div>
           <a class="brand" href="${esc(ROOT)}">${$('.site-header .brand').innerHTML}</a>
-          <p>${esc(c.brand.host)}, ${esc(String(c.brand.role || '').toLowerCase())}. Weddings, cultural nights, kids' parties and corporate stages.</p>
+          <p>${esc(c.brand.host)}, ${esc(String(c.brand.role || '').toLowerCase())}. Weddings, cultural nights, family celebrations and corporate events.</p>
           <p class="footer-langs"><span lang="en">Hello</span> · <span lang="hi">नमस्ते</span> · <span lang="gu">કેમ છો</span></p>
         </div>
         <div>
@@ -297,7 +314,12 @@
   function home(c) {
     const h = c.home;
     const events = [...(c.events || [])].sort(byDateDesc);
-    const featured = (events.filter((e) => e.featured).length ? events.filter((e) => e.featured) : events).slice(0, 3);
+    // "From the stage" shows the most real thing there is: her own events if
+    // any have been added, else her own clips and photos, else the samples.
+    const pick = (list) => (list.filter((e) => e.featured).length ? list.filter((e) => e.featured) : list).slice(0, 3);
+    const featured = pick(events.filter((e) => !e.sample));
+    const live = (c.moments || []).filter((m) => !m.sample).slice(0, 4);
+    const samples = pick(events);
     const quotes = (c.testimonials || []).filter((t) => t.featured).slice(0, 3);
     const marquee = (h.marquee || []).map((w) => `<span>${esc(w)}</span>`).join('');
     return `
@@ -307,11 +329,6 @@
         <h1 class="display">${rich(h.heroTitle)}</h1>
         <p class="lead">${rich(h.heroText)}</p>
         <div class="actions">${btn('Check my availability', url('contact'))}${btn('Services & prices', url('services'), 'btn-ghost', false)}</div>
-        <ul class="hero-points">
-          <li>${icon('chat')}<span>English · <span lang="hi">हिंदी</span> · <span lang="gu">ગુજરાતી</span></span></li>
-          <li>${icon('balloon')}Great with little guests</li>
-          <li>${icon('pen')}Scripts written for you</li>
-        </ul>
       </div>
       <div class="hero-art">
         <svg class="garland" viewBox="0 0 400 500" aria-hidden="true">
@@ -325,7 +342,6 @@
           ${icon('mic')}
         </div>
         <div class="float-chip float-a" aria-hidden="true"><span class="dot">${icon('chat')}</span><span><strong>3 languages</strong>EN · <span lang="hi">हिं</span> · <span lang="gu">ગુ</span></span></div>
-        <div class="float-chip float-b" aria-hidden="true"><span class="dot">${icon('balloon')}</span><span><strong>Kid-approved</strong>Games &amp; giggles</span></div>
       </div>
     </div></section>
 
@@ -343,20 +359,12 @@
 
     ${langsSection(c)}
 
-    <section class="section"><div class="wrap">
-      <div class="section-head-row">
-        ${head({ eyebrow: 'What I bring', title: c.bring.title, lead: c.bring.lead })}
-        <a class="link reveal" href="${esc(url('what-i-bring'))}">See how I work ${icon('arrow')}</a>
-      </div>
-      <div class="bring-grid">${bringCards(c)}</div>
-    </div></section>
-
     <section class="section bg-paper"><div class="wrap">
       <div class="section-head-row">
         ${head({ eyebrow: 'Services & prices', title: 'Pick your kind of *celebration*', lead: 'Clear starting prices, with all three languages included in every booking.' })}
         <a class="link reveal" href="${esc(url('services'))}">Full details &amp; add-ons ${icon('arrow')}</a>
       </div>
-      <div class="svc-grid" style="--cols:${c.services.items.length <= 5 ? c.services.items.length : Math.ceil(c.services.items.length / 2)}">${c.services.items.map((s, i) => `
+      <div class="svc-grid${c.services.items.length === 4 ? ' is-four' : ''}" style="--cols:${c.services.items.length <= 5 ? c.services.items.length : Math.ceil(c.services.items.length / 2)}">${c.services.items.map((s, i) => `
         <a class="svc-card reveal" style="--i:${i % 4}" href="${esc(url('services'))}#${esc(s.id)}">
           <h3>${esc(s.name)}</h3><p>${esc(s.for || s.text)}</p>
           <div class="svc-price"><span>${/\d/.test(s.price) ? 'from ' : ''}<b>${esc(s.price)}</b></span>${icon('arrow', 'ic-arrow')}</div>
@@ -369,19 +377,19 @@
         <a class="link reveal" href="${esc(url('events'))}">All events ${icon('arrow')}</a>
       </div>
       <div class="event-grid featured">${featured.map((e, i) => eventCard(e, i, i === 0)).join('')}</div>
-    </div></section>` : ''}
-
-    <section class="section-tight"><div class="wrap">
-      <div class="kids reveal">
-        <div class="kids-copy">
-          <p class="eyebrow">Good with children</p>
-          <h2 class="h2">${rich(c.kids.title)}</h2>
-          <p class="lead" style="margin:1.100rem 0 1.400rem">${rich(c.kids.text)}</p>
-          ${ticks(c.kids.points)}
-        </div>
-        <div class="kids-media">${c.kids.image ? img(c.kids.image, { sizes: '(min-width: 820px) 46vw, 92vw' }) : art('tile')}</div>
+    </div></section>` : live.length ? `<section class="section"><div class="wrap">
+      <div class="section-head-row">
+        ${head({ eyebrow: 'From the stage', title: 'A few moments, *live*' })}
+        <a class="link reveal" href="${esc(url('events'))}">Events and gallery ${icon('arrow')}</a>
       </div>
-    </div></section>
+      <div class="moments moments-row" id="home-moments">${live.map(momentTile).join('')}</div>
+    </div></section>` : samples.length ? `<section class="section"><div class="wrap">
+      <div class="section-head-row">
+        ${head({ eyebrow: 'Stories from the stage', title: 'A few evenings I *loved*' })}
+        <a class="link reveal" href="${esc(url('events'))}">All events ${icon('arrow')}</a>
+      </div>
+      <div class="event-grid featured">${samples.map((e, i) => eventCard(e, i, i === 0)).join('')}</div>
+    </div></section>` : ''}
 
     ${quotes.length ? `<section class="section bg-paper"><div class="wrap">
       <div class="section-head-row">
@@ -419,8 +427,6 @@
       <dl class="facts">${(a.facts || []).map((f, i) => `<div class="fact reveal" style="--i:${i}"><dt>${esc(f.label)}</dt><dd>${esc(f.value)}</dd></div>`).join('')}</dl>
     </div></section>
 
-    ${langsSection(c)}
-
     <section class="section"><div class="wrap">
       <div class="split flip">
         <div class="reveal">
@@ -438,7 +444,6 @@
 
   function bring(c) {
     const b = c.bring;
-    const quote = (c.testimonials || []).find((t) => t.featured) || (c.testimonials || [])[0];
     return `
     ${pageHero({ eyebrow: 'What I bring to events', title: b.title, lead: b.lead })}
     <section class="section" style="padding-top:clamp(1rem,3vw,2.500rem)"><div class="wrap">
@@ -449,13 +454,10 @@
     </div></section>
 
     <section class="section bg-paper"><div class="wrap">
-      ${head({ eyebrow: 'The short version', title: 'Six things you can *count on*', center: true })}
+      ${head({ eyebrow: 'And always', title: 'Three more things you can *count on*', center: true })}
       <div class="bring-grid">${bringCards(c)}</div>
     </div></section>
 
-    ${processSection(c, { dark: true })}
-
-    ${quote ? `<section class="section"><div class="wrap">${quoteCard(quote, 0, true)}</div></section>` : ''}
     ${ctaSection(c)}`;
   }
 
@@ -500,7 +502,7 @@
     const types = [...new Set(list.map((e) => e.type).filter(Boolean))];
     const moments = c.moments || [];
     return `
-    ${pageHero({ eyebrow: 'Events', title: 'Stories from the *stage*', lead: 'A look at some of the evenings, afternoons and very loud birthday parties I have had the joy of hosting.' })}
+    ${pageHero({ eyebrow: 'Events', title: 'Stories from the *stage*', lead: 'A look at some of the evenings, afternoons and celebrations I have had the joy of hosting.' })}
     <section class="section" style="padding-top:clamp(.5rem,2vw,1.500rem)"><div class="wrap">
       ${types.length > 1 ? `<div class="filters" role="group" aria-label="Filter events by type">
         <button class="filter" type="button" data-filter="" aria-pressed="true">All</button>
@@ -531,12 +533,18 @@
 
   function testimonials(c) {
     const list = c.testimonials || [];
-    const big = list.find((t) => t.featured) || list[0];
-    const rest = list.filter((t) => t !== big);
+    const videos = list.filter((t) => t.video);
+    const words = list.filter((t) => !t.video);
+    const big = words.find((t) => t.featured) || words[0];
+    const rest = words.filter((t) => t !== big);
+    // A video leads the page, beside the first written one; any more videos follow in a row.
+    const lead = videos.length
+      ? `<div class="vq-lead">${videoQuote(videos[0])}${big ? quoteCard(big, 1, true) : ''}</div>${videos.length > 1 ? `<div class="vq-more">${videos.slice(1).map((t, i) => videoQuote(t, i)).join('')}</div>` : ''}`
+      : big ? quoteCard(big, 0, true) : '<p class="empty">Testimonials are on their way.</p>';
     return `
     ${pageHero({ eyebrow: 'Testimonials', title: 'Kind words from *lovely* people', lead: 'The best part of the job is the message that arrives the morning after.' })}
     <section class="section" style="padding-top:clamp(.5rem,2vw,1.500rem)"><div class="wrap">
-      ${big ? quoteCard(big, 0, true) : '<p class="empty">Testimonials are on their way.</p>'}
+      ${lead}
       ${rest.length ? `<div class="quote-cols" style="margin-top:1.200rem">${rest.map((t, i) => quoteCard(t, i)).join('')}</div>` : ''}
       <div class="notice reveal" style="margin-top:2rem;display:flex;flex-wrap:wrap;gap:.8rem 1.500rem;align-items:center;justify-content:space-between">
         <span><strong>Have I hosted your event?</strong> I would love to hear how it went.</span>
@@ -585,8 +593,7 @@
             <div class="field"><label for="f-venue">Venue or suburb <span class="opt">(optional)</span></label><input id="f-venue" name="venue" type="text" autocomplete="off" placeholder="Where is it happening?"></div>
           </div>
           <div class="field"><span class="label" id="l-langs">Languages you'd like</span>
-            <div class="checks" role="group" aria-labelledby="l-langs">${LANGS.map((l) => `<label class="check"><input type="checkbox" name="langs" value="${l}"${l === 'English' ? ' checked' : ''}><span>${l}</span></label>`).join('')}
-            <label class="check"><input type="checkbox" name="kids" value="yes"><span>${icon('balloon')}Kids will be there</span></label></div>
+            <div class="checks" role="group" aria-labelledby="l-langs">${LANGS.map((l) => `<label class="check"><input type="checkbox" name="langs" value="${l}"${l === 'English' ? ' checked' : ''}><span>${l}</span></label>`).join('')}</div>
           </div>
           <div class="field"><label for="f-msg">Anything else I should know? <span class="opt">(optional)</span></label><textarea id="f-msg" name="message" maxlength="1200" placeholder="The occasion, the vibe you want, who it's for..."></textarea></div>
           <input class="hp" type="text" name="b_note" tabindex="-1" autocomplete="off" aria-hidden="true">
@@ -595,8 +602,7 @@
         </form>
       </div>
     </div></section>
-    ${processSection(c, { eyebrow: 'What happens next', title: 'Four easy *steps*' })}
-    ${faqSection(c, 'bg-paper')}`;
+    ${processSection(c, { eyebrow: 'What happens next', title: 'Four easy *steps*' })}`;
   }
 
   /* ------------------------------------------------------------ interactions */
@@ -616,9 +622,10 @@
     const draw = () => {
       const it = items[i];
       const many = items.length > 1;
-      const body = it.video
-        ? `<iframe class="frame${it.video.wide ? ' wide' : ''}" src="${esc(it.video.embed)}" title="${esc(it.caption || 'Video')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`
-        : img(it.media, { full: true, eager: true, alt: it.caption || it.media.alt || '' });
+      const body = !it.video ? img(it.media, { full: true, eager: true, alt: it.caption || it.media.alt || '' })
+        : it.video.kind === 'file'
+          ? `<video class="clip" src="${esc(it.video.src)}"${it.video.poster ? ` poster="${esc(it.video.poster)}"` : ''} controls autoplay playsinline preload="auto" aria-label="${esc(it.caption || 'Video')}"></video>`
+          : `<iframe class="frame${it.video.wide ? ' wide' : ''}" src="${esc(it.video.embed)}" title="${esc(it.caption || 'Video')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe>`;
       dlg.innerHTML = `<button class="dlg-close" type="button" aria-label="Close">${icon('close')}</button>
         ${many ? `<button class="story-arrow prev" type="button" aria-label="Previous">${icon('left')}</button><button class="story-arrow next" type="button" aria-label="Next">${icon('right')}</button>` : ''}
         ${body}<p class="cap">${esc(it.caption || '')}${many ? ` <span style="opacity:.6">${i + 1} / ${items.length}</span>` : ''}</p>`;
@@ -636,11 +643,35 @@
     if (!dlg.open) dlg.showModal();
   }
 
-  function playVideo(link, caption) {
+  function playVideo(link, caption, cover) {
     const v = videoInfo(link);
     if (!v) return;
     if (v.kind === 'link') { window.open(v.href, '_blank', 'noopener'); return; }
+    if (cover && cover.src) v.poster = url(cover.src);
     lightbox([{ video: v, caption }], 0);
+  }
+
+  // A grid of gallery tiles: a photo opens in the viewer with the other photos, a video plays.
+  function wireMoments(grid, moments) {
+    if (!grid) return;
+    grid.addEventListener('click', (e) => {
+      const tile = e.target.closest('[data-moment]');
+      if (!tile) return;
+      const m = moments[Number(tile.dataset.moment)];
+      if (m.kind === 'video') { playVideo(m.url, m.caption, m.cover); return; }
+      const photos = moments.filter((x) => x.kind !== 'video');
+      lightbox(photos.map((x) => ({ media: x, caption: x.caption })), photos.indexOf(m));
+    });
+  }
+
+  // A video testimonial plays when its picture is pressed, on whichever page it appears.
+  function wireVideoQuotes(c) {
+    main.addEventListener('click', (e) => {
+      const b = e.target.closest('[data-vt]');
+      if (!b) return;
+      const t = (c.testimonials || []).find((x) => x.id === b.dataset.vt);
+      if (t) playVideo(t.video, [t.name, t.role].filter(Boolean).join(', ') || 'Video testimonial', t.cover);
+    });
   }
 
   function wireEvents(c) {
@@ -716,18 +747,7 @@
       reveal(grid);
     }));
 
-    const moments = c.moments || [];
-    const mgrid = $('#moments');
-    if (mgrid) {
-      mgrid.addEventListener('click', (e) => {
-        const tile = e.target.closest('[data-moment]');
-        if (!tile) return;
-        const m = moments[Number(tile.dataset.moment)];
-        if (m.kind === 'video') return playVideo(m.url, m.caption);
-        const photos = moments.filter((x) => x.kind !== 'video');
-        lightbox(photos.map((x) => ({ media: x, caption: x.caption })), photos.indexOf(m));
-      });
-    }
+    wireMoments($('#moments'), c.moments || []);
 
     if (location.hash.length > 1) open(decodeURIComponent(location.hash.slice(1)), false);
   }
@@ -866,7 +886,7 @@
         type: f.type.value, date: f.date.value, time: f.time.value, hours: f.hours.value,
         guests: f.guests.value, venue: f.venue.value.trim(),
         langs: $$('input[name="langs"]:checked', form).map((x) => x.value),
-        kids: f.kids.checked, message: f.message.value.trim(),
+        message: f.message.value.trim(),
       };
     };
     const validate = (d) => {
@@ -915,7 +935,6 @@
       if (d.venue) lines.push(`Where: ${d.venue}`);
       if (d.guests !== 'Not sure yet') lines.push(`Guests: ${d.guests}`);
       if (d.langs.length) lines.push(`Languages: ${d.langs.join(', ')}`);
-      if (d.kids) lines.push('Kids will be there');
       if (d.message) lines.push('', d.message);
       lines.push('', `WhatsApp: ${d.phone}`, `Email: ${d.email}`);
       return lines.join('\n');
@@ -1011,8 +1030,9 @@
     const ct = c.contact || {};
     const ld = {
       '@context': 'https://schema.org', '@type': 'ProfessionalService',
-      name: c.brand.name, description: `${c.brand.host}, ${c.brand.role}. Weddings, cultural nights, kids' parties and corporate events in English, Hindi and Gujarati.`,
+      name: c.brand.name, description: `${c.brand.host}, ${c.brand.role}. Weddings, cultural nights, family celebrations and corporate events in English, Hindi and Gujarati.`,
       url: ROOT, areaServed: 'Australia', knowsLanguage: ['en', 'hi', 'gu'],
+      ...(ct.base ? { address: { '@type': 'PostalAddress', addressLocality: ct.base, addressCountry: 'AU' } } : {}),
       founder: { '@type': 'Person', name: c.brand.host, jobTitle: 'Emcee' },
     };
     if (ct.email) ld.email = ct.email;
@@ -1055,6 +1075,8 @@
     $('#footer').innerHTML = footer(c);
     if (PAGE === 'events') wireEvents(c);
     if (PAGE === 'book') wireBook(c);
+    if (PAGE === 'home') wireMoments($('#home-moments'), (c.moments || []).filter((m) => !m.sample).slice(0, 4));
+    wireVideoQuotes(c);
     structuredData(c);
     reveal();
     if (location.hash && PAGE !== 'events') requestAnimationFrame(() => $(location.hash)?.scrollIntoView());

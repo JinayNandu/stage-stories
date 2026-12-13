@@ -21,21 +21,21 @@ my $root = File::Spec->rel2abs(dirname(dirname(__FILE__)));
 my $SITE_URL = 'https://jinaynandu.github.io/stage-stories/';
 
 # Bump when site.css or site.js change, so browsers fetch the new copy.
-my $VERSION = '7';
+my $VERSION = '8';
 
 my @pages = (
   { file => 'index.html', page => 'home',
-    title => 'Stage Stories | Emcee and event host in Australia',
-    desc  => "Stage Stories is Juhi, an Australia-based emcee and event host for weddings, sangeets, cultural nights, kids' parties and corporate events, in English, Hindi and Gujarati." },
+    title => 'Stage Stories | Emcee and event host in Melbourne',
+    desc  => "Stage Stories is Juhi, a Melbourne-based emcee and event host for weddings, sangeets, cultural nights, family celebrations and corporate events, in English, Hindi and Gujarati." },
   { file => 'about.html', page => 'about',
     title => 'About Juhi | Stage Stories',
-    desc  => 'Meet Juhi, the emcee behind Stage Stories: a trilingual event host and storyteller based in Australia.' },
+    desc  => 'Meet Juhi, the emcee behind Stage Stories: a trilingual event host and storyteller based in Melbourne.' },
   { file => 'what-i-bring.html', page => 'bring',
     title => 'What I bring to events | Stage Stories',
-    desc  => 'Three languages, a way with kids, scripts written for you and a calm hand on the run sheet. What Juhi brings to your event.' },
+    desc  => 'Three languages, scripts written for you and a calm hand on the run sheet. What Juhi brings to your event.' },
   { file => 'services.html', page => 'services',
     title => 'Services and prices | Stage Stories',
-    desc  => "Emcee services with clear starting prices: weddings and sangeets, cultural nights, kids' parties, family celebrations and corporate events." },
+    desc  => "Emcee services with clear starting prices: weddings and sangeets, cultural nights, family celebrations and corporate events." },
   { file => 'events.html', page => 'events',
     title => 'Events | Stage Stories',
     desc  => 'Photos, videos and stories from events hosted by Juhi of Stage Stories.' },
@@ -93,7 +93,7 @@ my $template = <<'HTML';
   </div>
 </header>
 <main id="main"></main>
-<noscript><div class="wrap" style="padding:4rem 0"><h1>Stage Stories</h1><p>Juhi is an emcee and event host based in Australia, hosting weddings, cultural nights, kids' parties and corporate events in English, Hindi and Gujarati. This site needs JavaScript to show its pages. Please switch it on, or message @culture.and.cuisine on Instagram.</p></div></noscript>
+<noscript><div class="wrap" style="padding:4rem 0"><h1>Stage Stories</h1><p>Juhi is an emcee and event host based in Melbourne, Australia, hosting weddings, cultural nights, family celebrations and corporate events in English, Hindi and Gujarati. This site needs JavaScript to show its pages. Please switch it on, or message @culture.and.cuisine on Instagram.</p></div></noscript>
 <footer class="site-footer" id="footer"></footer>
 <script src="assets/js/site.js?v={{VERSION}}"></script>
 </body>

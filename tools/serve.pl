@@ -47,6 +47,9 @@ my %MIME = (
   jpg   => 'image/jpeg',
   jpeg  => 'image/jpeg',
   webp  => 'image/webp',
+  mp4   => 'video/mp4',
+  m4v   => 'video/mp4',
+  webm  => 'video/webm',
   gif   => 'image/gif',
   ico   => 'image/x-icon',
   woff2 => 'font/woff2',
@@ -242,6 +245,27 @@ while (1) {
         my ($ext) = $file =~ /\.([A-Za-z0-9]+)$/;
         my $type  = $MIME{lc($ext // '')} // 'application/octet-stream';
         my $body  = slurp($file);
+        my $total = length $body;
+        # A video player asks for a file in pieces ("Range: bytes=100-") and
+        # cannot skip forwards or backwards unless it gets them, as it does
+        # from GitHub Pages.
+        if (($hdr{range} // '') =~ /^bytes=(\d*)-(\d*)$/ && (length $1 || length $2)) {
+          my ($from, $to) = ($1, $2);
+          if (!length $from) { $from = $total - $to; $from = 0 if $from < 0; $to = $total - 1; }
+          elsif (!length $to || $to > $total - 1) { $to = $total - 1; }
+          if ($from > $to) {
+            respond($c, '416 Range Not Satisfiable', 'text/plain', '', "Content-Range: bytes */$total\r\n");
+          }
+          else {
+            print $c "HTTP/1.1 206 Partial Content\r\nContent-Type: $type\r\n"
+                   . "Content-Length: " . ($to - $from + 1) . "\r\n"
+                   . "Content-Range: bytes $from-$to/$total\r\nAccept-Ranges: bytes\r\n"
+                   . "Cache-Control: no-store\r\nConnection: close\r\n\r\n";
+            print $c substr($body, $from, $to - $from + 1) unless $method eq 'HEAD';
+          }
+          print "206 $path ($from-$to of $total)\n";
+          return 1;
+        }
         if ($method eq 'HEAD') {
           print $c "HTTP/1.1 200 OK\r\nContent-Type: $type\r\n"
                  . "Content-Length: " . length($body) . "\r\n"

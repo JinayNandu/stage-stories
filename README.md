@@ -9,7 +9,7 @@ JavaScript with no build step, made to be hosted free on GitHub Pages.
 | --- | --- |
 | `index.html`, `about.html`, `what-i-bring.html`, `services.html`, `events.html`, `testimonials.html`, `contact.html` | Page shells: the menu and an empty `<main>`. Written by `tools/make-pages.pl`, so edit the template there, not the files. |
 | `content/site.json` | **Every word, price, event, testimonial and booked date on the site.** |
-| `media/` | Photos. `media/samples/` are the placeholders; `media/uploads/` is where the update page puts real ones. |
+| `media/` | Photos and clips. `media/samples/` are the placeholders; `media/uploads/` is where the update page puts real photos; `media/video/` holds video clips kept with the site. |
 | `assets/` | The design (`css/site.css`), the page code (`js/site.js`) and icons. |
 | `admin/` | The update page Juhi uses to change the site herself. |
 | `tools/` | A small preview server and the page generator. Not needed by the live site. |
@@ -42,7 +42,13 @@ words and photos on each page, the FAQ, contact details.
 
 Photos are shrunk in the browser before upload (a large copy and a small copy),
 so phone photos can be added as they are. Videos are added as YouTube or
-Instagram links rather than uploaded.
+Instagram links rather than uploaded. A clip can also be kept with the site:
+put the file in `media/video/` and use its path (`media/video/name.mp4`) as
+the video link, with a cover picture. That part is done by hand, not from the
+update page. A testimonial can carry a video in the same way.
+
+A photo can carry `"focus": "80% 40%"` in `content/site.json` to say which
+part stays in view where a frame crops it.
 
 Anything still marked `"sample": true` in `content/site.json` shows a small
 "Sample" tag on the site. The update page lists what is left to replace under

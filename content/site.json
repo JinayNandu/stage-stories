@@ -10,8 +10,8 @@
     "whatsapp": "",
     "phone": "",
     "instagram": "culture.and.cuisine",
-    "base": "Australia",
-    "area": "Based in Australia and happy to travel",
+    "base": "Melbourne",
+    "area": "Based in Melbourne and happy to travel",
     "replyTime": "within 24 hours"
   },
   "launch": {
@@ -25,26 +25,32 @@
   "eventTypes": [
     "Wedding & sangeet",
     "Cultural & community",
-    "Kids' party",
     "Family celebration",
     "Corporate",
     "Something else"
   ],
   "home": {
     "heroTitle": "Every event has a *story.* I'm the voice that tells it.",
-    "heroText": "I'm Juhi, an emcee and event host based in Australia. I host weddings, cultural nights, kids' parties and corporate stages in English, Hindi and Gujarati, and I keep the whole room with me from the first hello to the last thank-you.",
-    "heroImage": null,
+    "heroText": "I'm Juhi, an emcee and event host based in Melbourne, Australia. I host weddings, cultural nights, family celebrations and corporate events in English, Hindi and Gujarati, and I keep the whole room with me from the first hello to the last thank-you.",
+    "heroImage": {
+      "src": "media/uploads/2026/12/juhi-portrait.jpg",
+      "thumb": "media/uploads/2026/12/juhi-portrait-sm.jpg",
+      "w": 1040,
+      "h": 1560,
+      "tw": 427,
+      "alt": "Juhi, smiling, in a rust-coloured dress"
+    },
     "marquee": [
       "Weddings",
       "Sangeets",
+      "Receptions",
       "Garba nights",
-      "Birthdays",
-      "Baby showers",
-      "Corporate galas",
-      "Award nights",
       "Diwali dinners",
       "Community festivals",
-      "Kids' parties"
+      "Corporate events",
+      "Award nights",
+      "Anniversaries",
+      "Milestone birthdays"
     ],
     "introTitle": "Hi, I'm Juhi. I talk for a living, and I *listen* first.",
     "introText": "The best emcees aren't the loudest people in the room. They're the ones who notice everything: the shy cousin, the proud grandparents, the moment a room is ready to laugh.\n\nThat's the job I love. I learn your people and your plans, write a script that sounds like you, and then hold the evening together so you can simply enjoy it.",
@@ -55,12 +61,12 @@
         "label": "languages on one stage: English, Hindi and Gujarati"
       },
       {
-        "value": "20+",
-        "label": "countries travelled, and stories collected in each"
+        "value": "50+",
+        "label": "events hosted, from living rooms to ballrooms"
       },
       {
         "value": "All ages",
-        "label": "from toddlers to grandparents, everyone is in on it"
+        "label": "every generation in the room, in on it"
       }
     ],
     "ctaTitle": "Got a date in mind? Let's *check it.*",
@@ -76,24 +82,31 @@
   "about": {
     "title": "The voice behind *Stage Stories*",
     "lead": "Emcee, event host and lifelong collector of other people's stories.",
-    "image": null,
-    "body": "I'm Juhi, the voice behind Stage Stories. I host events across Australia, the big, loud, joyful kind and the small, meaningful kind, and I've learned that hosting is mostly about paying attention.\n\nI grew up between languages, so moving from English to Hindi to Gujarati in a single sentence feels like home. On stage it means nani gets the joke, the kids get the game, and the colleague who flew in for the weekend never feels left out.\n\nOff stage I'm a storyteller too. I share travel, food and honest opinions with a community of fellow travellers at @culture.and.cuisine, and I've explored more than twenty countries doing it. All of that curiosity comes with me to your event: I ask questions, I learn names, I find the stories worth telling.\n\nStage Stories is built on one simple idea. Every event already has a story. My job is to tell it well, keep it moving, and make sure the people in it feel like the main characters.",
+    "image": {
+      "src": "media/uploads/2026/12/juhi-at-the-lectern.jpg",
+      "thumb": "media/uploads/2026/12/juhi-at-the-lectern-sm.jpg",
+      "w": 760,
+      "h": 950,
+      "tw": 512,
+      "alt": "Juhi speaking at a lectern on a stage"
+    },
+    "body": "I'm Juhi, the voice behind Stage Stories. I'm based in Melbourne and I host events of every size, the big, loud, joyful kind and the small, meaningful kind. More than fifty events in, I've learned that hosting is mostly about paying attention.\n\nI grew up between languages, so moving from English to Hindi to Gujarati in a single sentence feels like home. On stage it means nani gets the joke, your friends get the reference, and the colleague who flew in for the weekend never feels left out.\n\nStage Stories is built on one simple idea. Every event already has a story. My job is to tell it well, keep it moving, and make sure the people in it feel like the main characters.",
     "facts": [
       {
         "label": "Based in",
-        "value": "Australia"
+        "value": "Melbourne, Australia"
       },
       {
         "label": "Languages",
         "value": "English, Hindi, Gujarati"
       },
       {
-        "label": "Travelled",
-        "value": "20+ countries"
+        "label": "Hosted",
+        "value": "50+ events"
       },
       {
         "label": "Happiest when",
-        "value": "There's a mic in one hand and chai in the other"
+        "value": "There's a mic in one hand and coffee in the other"
       }
     ],
     "offTitle": "Off stage, still *telling stories*",
@@ -150,24 +163,6 @@
     ],
     "foot": "I move between all three as the room needs. No translator, no awkward pauses."
   },
-  "kids": {
-    "title": "Little guests? *Leave them to me.*",
-    "text": "Children can make or break a programme, so I plan for them: games that burn energy, jobs that make them feel important, and call-outs that bring them into the story.",
-    "points": [
-      "Games matched to their ages",
-      "Every child's name, learned and used",
-      "Quiet-time tricks for speeches and rituals",
-      "Parents get to enjoy the party too"
-    ],
-    "image": {
-      "src": "media/samples/ballpit.jpg",
-      "thumb": "media/samples/ballpit-sm.jpg",
-      "w": 1024,
-      "h": 679,
-      "alt": "A ball pit full of colourful balls",
-      "sample": true
-    }
-  },
   "bring": {
     "title": "What I bring to *your* event",
     "lead": "A microphone is the easy part. Here's what actually makes an evening work.",
@@ -178,24 +173,9 @@
         "text": "Big and playful when the dance floor needs a push, soft and steady when a moment needs to breathe. I match the mood instead of fighting it."
       },
       {
-        "icon": "chat",
-        "title": "Three languages, one flow",
-        "text": "English, Hindi and Gujarati, often in the same sentence, so every generation and every guest stays in on the joke."
-      },
-      {
-        "icon": "balloon",
-        "title": "A way with little guests",
-        "text": "Kids aren't an interruption to the programme, they're part of it. Games, call-outs and jobs for small hands keep them happy and involved."
-      },
-      {
-        "icon": "pen",
-        "title": "Scripts written for you",
-        "text": "No copy-paste lines. I learn your names, your story and your people, then write a script that sounds like you on your best day."
-      },
-      {
-        "icon": "clock",
-        "title": "A calm hand on the run sheet",
-        "text": "I work with your planner, DJ, caterer and photographer so entrances, speeches and dinner land on time and nobody feels rushed."
+        "icon": "users",
+        "title": "Every generation included",
+        "text": "Most rooms I host have three generations in them. Everyone gets a moment that is theirs, from the youngest cousin to the proudest grandparent."
       },
       {
         "icon": "heart",
@@ -214,30 +194,13 @@
           "Names and titles pronounced properly. I check."
         ],
         "image": {
-          "src": "media/samples/rangoli.jpg",
-          "thumb": "media/samples/rangoli-sm.jpg",
-          "w": 1280,
+          "src": "media/uploads/2026/12/on-stage-community.jpg",
+          "thumb": "media/uploads/2026/12/on-stage-community-sm.jpg",
+          "w": 959,
           "h": 960,
-          "alt": "A colourful rangoli pattern on the ground",
-          "sample": true
-        }
-      },
-      {
-        "chip": "Kids",
-        "title": "A host the *kids* will follow",
-        "text": "I genuinely like children, and they can tell. I plan their moments into the programme: games that burn off energy before the speeches, small jobs that make them feel important, and a calm voice when things get wobbly.",
-        "points": [
-          "Games and activities matched to their ages",
-          "Every child's name, learned and used",
-          "Parents get to sit down and enjoy the party"
-        ],
-        "image": {
-          "src": "media/samples/cake-candles.jpg",
-          "thumb": "media/samples/cake-candles-sm.jpg",
-          "w": 960,
-          "h": 640,
-          "alt": "A birthday cake with lit candles",
-          "sample": true
+          "tw": 639,
+          "alt": "Juhi on stage with a microphone, beside three guests, at Shree Umiya Temple Melbourne",
+          "focus": "88% 35%"
         }
       },
       {
@@ -268,12 +231,13 @@
           "Games and stories ready to fill any gap"
         ],
         "image": {
-          "src": "media/samples/mic-stage.jpg",
-          "thumb": "media/samples/mic-stage-sm.jpg",
-          "w": 960,
-          "h": 640,
-          "alt": "A microphone on a stand in front of warm stage lights",
-          "sample": true
+          "src": "media/uploads/2026/12/on-stage-corporate.jpg",
+          "thumb": "media/uploads/2026/12/on-stage-corporate-sm.jpg",
+          "w": 1600,
+          "h": 1200,
+          "tw": 640,
+          "alt": "Juhi at a lectern beside a large presentation screen",
+          "focus": "15% 60%"
         }
       }
     ]
@@ -337,26 +301,10 @@
         "popular": false
       },
       {
-        "id": "kids",
-        "type": "Kids' party",
-        "name": "Kids' Parties",
-        "for": "Birthdays, school-holiday events and family fun days",
-        "text": "Games, giggles and a host who learns every child's name. Parents get to actually sit down.",
-        "price": "$350",
-        "unit": "2 hours",
-        "includes": [
-          "Age-appropriate games and activities",
-          "Music and movement games",
-          "Cake-time and gift-time hosting",
-          "Props and prizes planned with you"
-        ],
-        "popular": false
-      },
-      {
         "id": "family",
         "type": "Family celebration",
         "name": "Family Celebrations",
-        "for": "Baby showers, milestone birthdays, anniversaries and housewarmings",
+        "for": "Birthdays for every age, anniversaries, baby showers and housewarmings",
         "text": "Warm, personal and just the right amount of fun. I help you honour the guest of honour without anyone having to shout over the room.",
         "price": "$450",
         "unit": "up to 3 hours",
@@ -411,7 +359,7 @@
         "text": "Games, a props list and a prizes plan built around your guests."
       },
       {
-        "name": "Travel outside my home city",
+        "name": "Travel outside Melbourne",
         "price": "Quoted",
         "text": "Regional and interstate events are welcome."
       }
@@ -428,7 +376,7 @@
     },
     {
       "q": "Do you travel?",
-      "a": "Yes. I'm based in Australia and happy to travel for events. Travel outside my home city is quoted separately."
+      "a": "Yes. I'm based in Melbourne and happy to travel for events. Travel outside Melbourne is quoted separately."
     },
     {
       "q": "How far ahead should I book?",
@@ -439,8 +387,8 @@
       "a": "Always. After our planning call I write a script and run sheet for your event and share them with you before the day."
     },
     {
-      "q": "Can you host kids and adults at the same event?",
-      "a": "That's my favourite kind. I plan separate moments for little guests so they stay involved and the grown-ups can enjoy the evening."
+      "q": "Do you host for mixed ages?",
+      "a": "Yes, and most of my events are exactly that. I plan something for every generation in the room, so nobody is left watching from the side."
     },
     {
       "q": "What do you need from the venue?",
@@ -516,51 +464,6 @@
           "w": 960,
           "h": 640,
           "alt": "Golden lights out of focus"
-        }
-      ],
-      "video": "",
-      "featured": false,
-      "sample": true
-    },
-    {
-      "id": "s-kids",
-      "title": "Aarav turns six",
-      "date": "2026-11-21",
-      "type": "Kids' party",
-      "location": "Family home",
-      "summary": "Thirty small guests, one superhero theme and a backyard. We ran musical statues, a treasure hunt in teams and a very serious cake ceremony. Every child went home with a job well done and a sticker to prove it.",
-      "languages": [
-        "English",
-        "Hindi"
-      ],
-      "photos": [
-        {
-          "src": "media/samples/balloons-bright.jpg",
-          "thumb": "media/samples/balloons-bright-sm.jpg",
-          "w": 960,
-          "h": 638,
-          "alt": "Brightly coloured balloons"
-        },
-        {
-          "src": "media/samples/cake-candles.jpg",
-          "thumb": "media/samples/cake-candles-sm.jpg",
-          "w": 960,
-          "h": 640,
-          "alt": "A birthday cake with lit candles"
-        },
-        {
-          "src": "media/samples/confetti-sky.jpg",
-          "thumb": "media/samples/confetti-sky-sm.jpg",
-          "w": 960,
-          "h": 640,
-          "alt": "Confetti falling against a blue sky"
-        },
-        {
-          "src": "media/samples/ballpit.jpg",
-          "thumb": "media/samples/ballpit-sm.jpg",
-          "w": 1024,
-          "h": 679,
-          "alt": "A ball pit full of colourful balls"
         }
       ],
       "video": "",
@@ -731,6 +634,54 @@
   ],
   "moments": [
     {
+      "id": "m-clip-1",
+      "kind": "video",
+      "url": "media/video/hosting-01.mp4",
+      "caption": "On the mic",
+      "cover": {
+        "src": "media/uploads/2026/12/hosting-01-poster.jpg",
+        "w": 476,
+        "h": 848,
+        "alt": "Juhi hosting on a dance floor, microphone in hand"
+      }
+    },
+    {
+      "id": "m-clip-2",
+      "kind": "video",
+      "url": "media/video/hosting-02.mp4",
+      "caption": "Mid-show",
+      "cover": {
+        "src": "media/uploads/2026/12/hosting-02-poster.jpg",
+        "w": 476,
+        "h": 848,
+        "alt": "Juhi hosting on a dance floor, cue cards in hand"
+      }
+    },
+    {
+      "id": "m-photo-1",
+      "kind": "photo",
+      "src": "media/uploads/2026/12/on-stage-community.jpg",
+      "thumb": "media/uploads/2026/12/on-stage-community-sm.jpg",
+      "w": 959,
+      "h": 960,
+      "tw": 639,
+      "alt": "Juhi on stage with a microphone, beside three guests, at Shree Umiya Temple Melbourne",
+      "caption": "On stage at Shree Umiya Temple Melbourne",
+      "focus": "88% 35%"
+    },
+    {
+      "id": "m-photo-2",
+      "kind": "photo",
+      "src": "media/uploads/2026/12/on-stage-corporate.jpg",
+      "thumb": "media/uploads/2026/12/on-stage-corporate-sm.jpg",
+      "w": 1600,
+      "h": 1200,
+      "tw": 640,
+      "alt": "Juhi at a lectern beside a large presentation screen",
+      "caption": "At the lectern, Fraud Awareness Week",
+      "focus": "15% 60%"
+    },
+    {
       "id": "m-1",
       "kind": "photo",
       "src": "media/samples/mic-violet.jpg",
@@ -825,15 +776,21 @@
   ],
   "testimonials": [
     {
-      "id": "t-1",
-      "quote": "Juhi had our nani, our uni friends and forty over-excited kids all cheering at the same time. I still don't know how she did it.",
-      "name": "Priya & Arjun",
-      "role": "Couple",
-      "eventType": "Wedding & sangeet",
-      "date": "2026-10",
+      "id": "t-video-1",
+      "quote": "",
+      "name": "",
+      "role": "",
+      "eventType": "",
+      "date": "",
       "photo": null,
       "featured": true,
-      "sample": true
+      "video": "media/video/testimonial-01.mp4",
+      "cover": {
+        "src": "media/uploads/2026/12/testimonial-01-poster.jpg",
+        "w": 480,
+        "h": 848,
+        "alt": "A client speaking to camera"
+      }
     },
     {
       "id": "t-2",
@@ -875,17 +832,6 @@
       "role": "Couple, engagement party",
       "eventType": "Wedding & sangeet",
       "date": "2026-07",
-      "photo": null,
-      "featured": false,
-      "sample": true
-    },
-    {
-      "id": "t-6",
-      "quote": "Four hundred people at our garba night and one very calm emcee. The floor was never empty.",
-      "name": "Hetal S.",
-      "role": "Committee member",
-      "eventType": "Cultural & community",
-      "date": "2026-10",
       "photo": null,
       "featured": false,
       "sample": true
